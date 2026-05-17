@@ -1,5 +1,10 @@
 import { useCallback, useRef } from 'react'
 
+// iOS Safari reports speechSynthesis.paused=true after cancel() (a WebKit bug).
+// Calling resume() in that state breaks subsequent speak() calls silently.
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+
 interface TTSResult {
   speak: (text: string, onEnd?: () => void) => void
   stop: () => void
@@ -59,9 +64,10 @@ export function useTTS(): TTSResult {
     utterance.onerror = finish
 
     utteranceRef.current = utterance
-    // Resume synthesis first — Chrome can enter a paused/stuck state after
-    // repeated cancel() calls, causing subsequent speak() calls to silently fail.
-    if (window.speechSynthesis.paused) window.speechSynthesis.resume()
+    // Chrome can enter a paused/stuck state after repeated cancel() calls.
+    // Skip on iOS — its WebKit bug reports paused=true after cancel(), and
+    // calling resume() there silently breaks all subsequent speak() calls.
+    if (!IS_IOS && window.speechSynthesis.paused) window.speechSynthesis.resume()
     window.speechSynthesis.speak(utterance)
   }, [supported])
 
