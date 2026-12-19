@@ -723,8 +723,7 @@ export default function App() {
   const statusText = ROBOT_STATUS[phase] ?? GARDEN_STATUS[phase] ?? GEO_STATUS[phase] ?? THINKING_STATUS[phase] ?? TABLES_STATUS[phase] ?? questionsStatusText[phase]
 
   return (
-    <div style={{
-      minHeight: '100dvh',
+    <div className="app" style={{
       display: 'flex', flexDirection: 'column',
       paddingTop: 'env(safe-area-inset-top, 16px)',
       paddingBottom: 'env(safe-area-inset-bottom, 24px)',
@@ -747,334 +746,320 @@ export default function App() {
       </div>
 
       {/* Header */}
-      <div style={{
-        position: 'relative', zIndex: 2, padding: '4px 22px 0',
-        display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
-      }}>
-        <div>
-          <div style={{
-            fontFamily: '"Patrick Hand", cursive', fontSize: 38, lineHeight: 1,
-            color: c.deepBlue, letterSpacing: 0.5,
-          }}>De Bliep</div>
-          {showSubtitle && (
+      <div className="app-top">
+        <div className="app-header">
+          <div>
             <div style={{
-              fontFamily: '"Nunito", system-ui', fontSize: 13, fontWeight: 600,
-              color: bg.ink, opacity: 0.62, marginTop: 4, maxWidth: 230, lineHeight: 1.25,
-            }}>De robot die op álle vragen een antwoord kan geven</div>
-          )}
-        </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
-          <div style={{ display: 'flex', gap: 10 }}>
-            {THEME_SWATCHES.map(({ name, color, label }) => (
-              <button
-                key={name}
-                onClick={() => handleThemeChange(name)}
-                aria-label={label}
-                style={{
-                  width: 20, height: 20, borderRadius: '50%', border: 'none', padding: 0,
-                  background: color, cursor: 'pointer',
-                  outline: paletteName === name ? `2.5px solid ${color}` : '2.5px solid transparent',
-                  outlineOffset: 2.5,
-                  boxShadow: `0 1px 4px ${color}66`,
-                  transition: 'outline-color 0.15s, transform 0.15s',
-                  transform: paletteName === name ? 'scale(1.18)' : 'scale(1)',
-                }}
-              />
-            ))}
+              fontFamily: '"Patrick Hand", cursive', fontSize: 38, lineHeight: 1,
+              color: c.deepBlue, letterSpacing: 0.5,
+            }}>De Bliep</div>
+            {showSubtitle && (
+              <div className="app-subtitle" style={{
+                fontFamily: '"Nunito", system-ui', fontSize: 13, fontWeight: 600,
+                color: bg.ink, opacity: 0.62, marginTop: 4, maxWidth: 230, lineHeight: 1.25,
+              }}>De robot die op álle vragen een antwoord kan geven</div>
+            )}
           </div>
-          <button onClick={() => setShowSheet(true)} style={{
-            border: 'none', background: bg.soft, borderRadius: 18,
-            width: 44, height: 44, cursor: 'pointer',
-            boxShadow: `0 1px 0 ${bg.line}, 0 2px 6px rgba(20,30,60,0.05)`,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: c.deepBlue,
-          }} aria-label="Eerdere vragen">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      {/* Mode tabs */}
-      <div style={{
-        position: 'relative', zIndex: 2,
-        padding: '8px 22px 0',
-        display: 'flex', gap: 8,
-        overflowX: 'auto',
-        scrollbarWidth: 'none',
-      }}>
-        {(['questions', 'tables', 'thinking', 'geo', 'games'] as AppMode[]).map(mode => {
-          const active = appMode === mode
-          const LABELS: Record<AppMode, string> = { questions: '🎤 Vragen', tables: '✖ Tafels', thinking: '🧠 Denken', geo: '🗺 Kaart', games: '🎮 Spellen' }
-          const label = LABELS[mode]
-          return (
-            <button key={mode} onClick={() => handleModeSwitch(mode)} style={{
-              padding: '6px 16px', borderRadius: 999, border: 'none', cursor: 'pointer',
-              fontFamily: '"Nunito", system-ui', fontSize: 13.5, fontWeight: 800,
-              background: active ? c.blue : 'transparent',
-              color: active ? '#fff' : c.deepBlue,
-              opacity: active ? 1 : 0.55,
-              boxShadow: active ? `0 2px 8px ${c.blue}44` : 'none',
-              transition: 'background 0.15s, color 0.15s, opacity 0.15s',
-            }} aria-pressed={active}>
-              {label}
+          <div className="app-actions">
+            <div className="app-swatches">
+              {THEME_SWATCHES.map(({ name, color, label }) => (
+                <button
+                  key={name}
+                  onClick={() => handleThemeChange(name)}
+                  aria-label={label}
+                  style={{
+                    width: 20, height: 20, borderRadius: '50%', border: 'none', padding: 0,
+                    background: color, cursor: 'pointer',
+                    outline: paletteName === name ? `2.5px solid ${color}` : '2.5px solid transparent',
+                    outlineOffset: 2.5,
+                    boxShadow: `0 1px 4px ${color}66`,
+                    transition: 'outline-color 0.15s, transform 0.15s',
+                    transform: paletteName === name ? 'scale(1.18)' : 'scale(1)',
+                  }}
+                />
+              ))}
+            </div>
+            <button onClick={() => setShowSheet(true)} style={{
+              border: 'none', background: bg.soft, borderRadius: 18,
+              width: 44, height: 44, cursor: 'pointer',
+              boxShadow: `0 1px 0 ${bg.line}, 0 2px 6px rgba(20,30,60,0.05)`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: c.deepBlue,
+            }} aria-label="Eerdere vragen">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
             </button>
-          )
-        })}
-      </div>
+          </div>
+        </div>
 
-      {/* Topic chip */}
-      <div style={{
-        position: 'relative', zIndex: 2,
-        padding: '4px 22px 0', minHeight: 38,
-        display: 'flex', justifyContent: 'flex-start',
-      }}>
-        {threadTopic && !isTablesMode && !isThinkingMode && !isGeoMode && !isGamesMode && (
-          <TopicChip topic={threadTopic} turns={threadTurns} c={c} bg={bg} onClear={clearThread} />
-        )}
-      </div>
+        {/* Mode tabs */}
+        <div className="app-tabs">
+          {(['questions', 'tables', 'thinking', 'geo', 'games'] as AppMode[]).map(mode => {
+            const active = appMode === mode
+            const LABELS: Record<AppMode, string> = { questions: '🎤 Vragen', tables: '✖ Tafels', thinking: '🧠 Denken', geo: '🗺 Kaart', games: '🎮 Spellen' }
+            const label = LABELS[mode]
+            return (
+              <button key={mode} onClick={() => handleModeSwitch(mode)} style={{
+                borderRadius: 999, border: 'none', cursor: 'pointer',
+                fontFamily: '"Nunito", system-ui', fontSize: 13.5, fontWeight: 800,
+                background: active ? c.blue : 'transparent',
+                color: active ? '#fff' : c.deepBlue,
+                opacity: active ? 1 : 0.55,
+                boxShadow: active ? `0 2px 8px ${c.blue}44` : 'none',
+                transition: 'background 0.15s, color 0.15s, opacity 0.15s',
+              }} aria-pressed={active}>
+                {label}
+              </button>
+            )
+          })}
+        </div>
 
-      {/* Stage */}
-      <div style={{
-        position: 'relative', zIndex: 2, flex: 1,
-        display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'flex-start',
-        padding: '0 18px 0',
-      }}>
-        {/* Question area */}
-        <div style={{ width: '100%', minHeight: 64, display: 'flex', flexDirection: 'column', justifyContent: 'flex-start' }}>
-          {phase === 'listening' && (
-            <div><LiveWaveform c={c} /></div>
+        {/* Topic chip */}
+        <div className="app-topic">
+          {threadTopic && !isTablesMode && !isThinkingMode && !isGeoMode && !isGamesMode && (
+            <TopicChip topic={threadTopic} turns={threadTurns} c={c} bg={bg} onClear={clearThread} />
           )}
-          {showQuestionAffordance && (
-            <QuestionAffordance
-              question={question} duration={duration}
-              open={pillOpen} onToggle={() => setPillOpen(o => !o)}
-              c={c} bg={bg}
-            />
+        </div>
+      </div>
+
+      {/* Two columns on a tablet held sideways, one on a phone; see app.css */}
+      <div className="app-main">
+        <div className="app-side">
+          <div className="app-bliep">
+            {/* Bliep character */}
+            <div style={{ position: 'relative' }}>
+              <BliepCharacter state={bliepState} palette={paletteName} size={222} />
+              <div style={{
+                position: 'absolute', left: '50%', bottom: -8,
+                width: 160, height: 14, marginLeft: -80, borderRadius: '50%',
+                background: `radial-gradient(ellipse, ${c.deepBlue}44, transparent 70%)`,
+                filter: 'blur(2px)',
+              }} />
+            </div>
+
+            {/* Status */}
+            <div style={{
+              marginTop: 12, minHeight: 22,
+              fontFamily: '"Patrick Hand", cursive',
+              fontSize: 22, color: c.deepBlue, opacity: 0.85,
+              letterSpacing: 0.3, textAlign: 'center', lineHeight: 1.1,
+            }}>{statusText}</div>
+
+            {/* Recording not supported warning */}
+            {!recordingSupported && phase === 'idle' && (
+              <div style={{
+                marginTop: 6, padding: '6px 14px',
+                background: '#fff3cd', borderRadius: 10,
+                fontFamily: '"Nunito", system-ui', fontSize: 12.5, fontWeight: 700,
+                color: '#856404', textAlign: 'center',
+              }}>
+                Opnemen werkt niet in deze browser. Probeer Chrome, Edge of Safari.
+              </div>
+            )}
+          </div>
+
+          {/* Mic button area (vragen mode only) */}
+          {!isTablesMode && !isThinkingMode && !isGeoMode && !isGamesMode && (
+          <div className="app-mic">
+            <MicButton phase={phase as BliepState | 'result'} c={c} onClick={handleMicClick} remaining={remaining} />
+
+            {(phase === 'result' || phase === 'confused') && threadTopic && (
+              <button onClick={clearThread} style={{
+                marginTop: 10, padding: '8px 16px', border: 'none',
+                background: 'transparent', cursor: 'pointer',
+                fontFamily: '"Nunito", system-ui', fontSize: 13.5, fontWeight: 800,
+                color: c.deepBlue, opacity: 0.6,
+                display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 999,
+              }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2l2 5 5 1-3.5 3.5 1 5L12 14l-4.5 2.5 1-5L5 8l5-1z" fill="currentColor" />
+                </svg>
+                Nieuw onderwerp
+              </button>
+            )}
+          </div>
           )}
         </div>
 
-        {/* Bliep character */}
-        <div style={{ position: 'relative', marginTop: 4 }}>
-          <BliepCharacter state={bliepState} palette={paletteName} size={222} />
-          <div style={{
-            position: 'absolute', left: '50%', bottom: -8,
-            width: 160, height: 14, marginLeft: -80, borderRadius: '50%',
-            background: `radial-gradient(ellipse, ${c.deepBlue}44, transparent 70%)`,
-            filter: 'blur(2px)',
-          }} />
-        </div>
-
-        {/* Status */}
-        <div style={{
-          marginTop: 12, minHeight: 22,
-          fontFamily: '"Patrick Hand", cursive',
-          fontSize: 22, color: c.deepBlue, opacity: 0.85,
-          letterSpacing: 0.3, textAlign: 'center', lineHeight: 1.1,
-        }}>{statusText}</div>
-
-        {/* Recording not supported warning */}
-        {!recordingSupported && phase === 'idle' && (
-          <div style={{
-            marginTop: 6, padding: '6px 14px',
-            background: '#fff3cd', borderRadius: 10,
-            fontFamily: '"Nunito", system-ui', fontSize: 12.5, fontWeight: 700,
-            color: '#856404', textAlign: 'center',
-          }}>
-            Opnemen werkt niet in deze browser. Probeer Chrome, Edge of Safari.
-          </div>
-        )}
-
-        {/* Answer / examples (vragen mode only) */}
-        {!isTablesMode && !isThinkingMode && !isGamesMode && (
-          <div style={{ width: '100%', minHeight: 76, marginTop: 10, paddingBottom: 20, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, padding: '0 4px 20px' }}>
-            {(phase === 'speaking' || phase === 'result' || phase === 'confused') && answer && (
-              <AnswerBubble
-                text={answer}
-                isSpeaking={phase === 'speaking'}
-                isConfused={phase === 'confused'}
-                c={c}
-                onReplay={handleReplay}
-              />
+        <div className="app-content">
+          {/* Question area */}
+          <div className="app-question">
+            {phase === 'listening' && (
+              <div><LiveWaveform c={c} /></div>
             )}
-            {showExamples && (
-              <ExamplePrompts c={c} bg={bg} onPick={handleExamplePick} />
-            )}
-          </div>
-        )}
-
-        {/* Tables mode */}
-        {isTablesMode && (
-          <div style={{ width: '100%', marginTop: 10, padding: '0 4px' }}>
-            {phase === 'tables-setup' && (
-              <TablesSetup
-                selectedTables={tablesConfig.selectedTables}
-                onToggle={handleTablesToggle}
-                onStart={handleTablesStart}
-                c={c} bg={bg}
-              />
-            )}
-            {(phase === 'tables-question' || phase === 'tables-correct' || phase === 'tables-wrong') && tablesSession && (
-              <TablesGame
-                session={tablesSession}
-                phase={phase}
-                onAnswer={handleTablesAnswer}
-                c={c} bg={bg}
-              />
-            )}
-            {phase === 'tables-done' && tablesSession && (
-              <TablesScore
-                session={tablesSession}
-                onReplay={handleTablesStart}
-                onChangeSetup={() => setPhase('tables-setup')}
+            {showQuestionAffordance && (
+              <QuestionAffordance
+                question={question} duration={duration}
+                open={pillOpen} onToggle={() => setPillOpen(o => !o)}
                 c={c} bg={bg}
               />
             )}
           </div>
-        )}
+
+          {/* Answer / examples (vragen mode only) */}
+          {!isTablesMode && !isThinkingMode && !isGamesMode && (
+            <div className="app-answer">
+              {(phase === 'speaking' || phase === 'result' || phase === 'confused') && answer && (
+                <AnswerBubble
+                  text={answer}
+                  isSpeaking={phase === 'speaking'}
+                  isConfused={phase === 'confused'}
+                  c={c}
+                  onReplay={handleReplay}
+                />
+              )}
+              {showExamples && (
+                <ExamplePrompts c={c} bg={bg} onPick={handleExamplePick} />
+              )}
+            </div>
+          )}
+
+          {/* Tables mode */}
+          {isTablesMode && (
+            <div className="app-panel app-panel-tables">
+              {phase === 'tables-setup' && (
+                <TablesSetup
+                  selectedTables={tablesConfig.selectedTables}
+                  onToggle={handleTablesToggle}
+                  onStart={handleTablesStart}
+                  c={c} bg={bg}
+                />
+              )}
+              {(phase === 'tables-question' || phase === 'tables-correct' || phase === 'tables-wrong') && tablesSession && (
+                <TablesGame
+                  session={tablesSession}
+                  phase={phase}
+                  onAnswer={handleTablesAnswer}
+                  c={c} bg={bg}
+                />
+              )}
+              {phase === 'tables-done' && tablesSession && (
+                <TablesScore
+                  session={tablesSession}
+                  onReplay={handleTablesStart}
+                  onChangeSetup={() => setPhase('tables-setup')}
+                  c={c} bg={bg}
+                />
+              )}
+            </div>
+          )}
+
+          {/* Thinking mode */}
+          {isThinkingMode && (
+            <div className="app-panel">
+              {(phase === 'thinking-question' || phase === 'thinking-correct' || phase === 'thinking-wrong') && thinkingSession && (
+                <ThinkingGame session={thinkingSession} phase={phase} onAnswer={handleThinkingAnswer} c={c} bg={bg} />
+              )}
+              {phase === 'thinking-done' && thinkingSession && (
+                <ThinkingScore
+                  session={thinkingSession}
+                  onReplay={() => {
+                    const level = loadThinkingLevel()
+                    const session = buildThinkingSession(level)
+                    setThinkingSession(session)
+                    setPhase('thinking-question')
+                    tts.speak(formatThinkingQuestion(session.questions[0]))
+                  }}
+                  c={c} bg={bg}
+                />
+              )}
+            </div>
+          )}
+
+          {/* Geo mode */}
+          {isGeoMode && (
+            <div className="app-panel">
+              {(phase === 'geo-question' || phase === 'geo-correct' || phase === 'geo-wrong') && geoSession && (
+                <GeoGame session={geoSession} phase={phase} onAnswer={handleGeoAnswer} c={c} bg={bg} />
+              )}
+              {phase === 'geo-done' && geoSession && (
+                <GeoScore
+                  session={geoSession}
+                  onReplay={() => {
+                    const level = loadGeoLevel()
+                    const session = buildGeoSession(level)
+                    setGeoSession(session)
+                    setPhase('geo-question')
+                    tts.speak(formatGeoQuestion(session.questions[0]))
+                  }}
+                  c={c} bg={bg}
+                />
+              )}
+            </div>
+          )}
+
+          {/* Games mode */}
+          {isGamesMode && (
+            <div className="app-panel">
+              {phase === 'games-menu' && (
+                <GamesMenu
+                  onSelectGame={(game) => {
+                    if (game === 'garden') setPhase('garden-select')
+                    if (game === 'robot')  setPhase('robot-select')
+                  }}
+                  onShowGallery={() => setShowRobotGallery(true)}
+                  hasRobotHistory={robotHistory.length > 0}
+                  c={c} bg={bg}
+                />
+              )}
+              {phase === 'garden-select' && (
+                <GardenSelect onSelect={handleGardenSelect} c={c} bg={bg} />
+              )}
+              {(phase === 'garden-growing' || phase === 'garden-action') && gardenSession && (
+                <GardenGrowing
+                  session={gardenSession}
+                  phase={phase}
+                  onAction={handleGardenAction}
+                  onHint={handleGardenHint}
+                  c={c} bg={bg}
+                />
+              )}
+              {phase === 'garden-done' && gardenSession && (
+                <GardenScore
+                  session={gardenSession}
+                  onReplay={() => handleGardenRestart()}
+                  onChangeSetup={() => setPhase('garden-select')}
+                  c={c} bg={bg}
+                />
+              )}
+              {phase === 'robot-select' && (
+                <RobotMissionSelect onSelect={handleRobotMissionSelect} c={c} bg={bg} />
+              )}
+              {(phase === 'robot-building' || phase === 'robot-fact') && robotSession && (
+                <RobotBuilding session={robotSession} phase={phase} onPick={handleRobotPick} c={c} bg={bg} />
+              )}
+              {(phase === 'robot-customize' || phase === 'robot-listening') && (
+                <RobotCustomize phase={phase} onRecord={handleRobotCustomizeMic} onSkip={handleRobotSkipCustomize} c={c} bg={bg} />
+              )}
+              {phase === 'robot-generating' && (
+                <RobotGenerating bg={bg} />
+              )}
+              {phase === 'robot-done' && robotSession && (
+                <RobotScore
+                  session={robotSession}
+                  imageDataUrl={robotImageDataUrl}
+                  onReplay={() => handleRobotRestart()}
+                  onChangeMission={() => setPhase('robot-select')}
+                  onShowGallery={() => setShowRobotGallery(true)}
+                  c={c} bg={bg}
+                />
+              )}
+            </div>
+          )}
+        </div>
       </div>
-
-      {/* Thinking mode */}
-      {isThinkingMode && (
-        <div style={{ position: 'relative', zIndex: 2, padding: '0 18px', width: '100%', boxSizing: 'border-box' }}>
-          {(phase === 'thinking-question' || phase === 'thinking-correct' || phase === 'thinking-wrong') && thinkingSession && (
-            <ThinkingGame session={thinkingSession} phase={phase} onAnswer={handleThinkingAnswer} c={c} bg={bg} />
-          )}
-          {phase === 'thinking-done' && thinkingSession && (
-            <ThinkingScore
-              session={thinkingSession}
-              onReplay={() => {
-                const level = loadThinkingLevel()
-                const session = buildThinkingSession(level)
-                setThinkingSession(session)
-                setPhase('thinking-question')
-                tts.speak(formatThinkingQuestion(session.questions[0]))
-              }}
-              c={c} bg={bg}
-            />
-          )}
-        </div>
-      )}
-
-      {/* Geo mode */}
-      {isGeoMode && (
-        <div style={{ position: 'relative', zIndex: 2, padding: '0 18px', width: '100%', boxSizing: 'border-box' }}>
-          {(phase === 'geo-question' || phase === 'geo-correct' || phase === 'geo-wrong') && geoSession && (
-            <GeoGame session={geoSession} phase={phase} onAnswer={handleGeoAnswer} c={c} bg={bg} />
-          )}
-          {phase === 'geo-done' && geoSession && (
-            <GeoScore
-              session={geoSession}
-              onReplay={() => {
-                const level = loadGeoLevel()
-                const session = buildGeoSession(level)
-                setGeoSession(session)
-                setPhase('geo-question')
-                tts.speak(formatGeoQuestion(session.questions[0]))
-              }}
-              c={c} bg={bg}
-            />
-          )}
-        </div>
-      )}
-
-      {/* Games mode */}
-      {isGamesMode && (
-        <div style={{ position: 'relative', zIndex: 2, padding: '0 18px', width: '100%', boxSizing: 'border-box' }}>
-          {phase === 'games-menu' && (
-            <GamesMenu
-              onSelectGame={(game) => {
-                if (game === 'garden') setPhase('garden-select')
-                if (game === 'robot')  setPhase('robot-select')
-              }}
-              onShowGallery={() => setShowRobotGallery(true)}
-              hasRobotHistory={robotHistory.length > 0}
-              c={c} bg={bg}
-            />
-          )}
-          {phase === 'garden-select' && (
-            <GardenSelect onSelect={handleGardenSelect} c={c} bg={bg} />
-          )}
-          {(phase === 'garden-growing' || phase === 'garden-action') && gardenSession && (
-            <GardenGrowing
-              session={gardenSession}
-              phase={phase}
-              onAction={handleGardenAction}
-              onHint={handleGardenHint}
-              c={c} bg={bg}
-            />
-          )}
-          {phase === 'garden-done' && gardenSession && (
-            <GardenScore
-              session={gardenSession}
-              onReplay={() => handleGardenRestart()}
-              onChangeSetup={() => setPhase('garden-select')}
-              c={c} bg={bg}
-            />
-          )}
-          {phase === 'robot-select' && (
-            <RobotMissionSelect onSelect={handleRobotMissionSelect} c={c} bg={bg} />
-          )}
-          {(phase === 'robot-building' || phase === 'robot-fact') && robotSession && (
-            <RobotBuilding session={robotSession} phase={phase} onPick={handleRobotPick} c={c} bg={bg} />
-          )}
-          {(phase === 'robot-customize' || phase === 'robot-listening') && (
-            <RobotCustomize phase={phase} onRecord={handleRobotCustomizeMic} onSkip={handleRobotSkipCustomize} c={c} bg={bg} />
-          )}
-          {phase === 'robot-generating' && (
-            <RobotGenerating bg={bg} />
-          )}
-          {phase === 'robot-done' && robotSession && (
-            <RobotScore
-              session={robotSession}
-              imageDataUrl={robotImageDataUrl}
-              onReplay={() => handleRobotRestart()}
-              onChangeMission={() => setPhase('robot-select')}
-              onShowGallery={() => setShowRobotGallery(true)}
-              c={c} bg={bg}
-            />
-          )}
-          {showRobotGallery && (
-            <RobotGallery history={robotHistory} onClose={() => setShowRobotGallery(false)} c={c} bg={bg} />
-          )}
-        </div>
-      )}
-
-      {/* Mic button area (vragen mode only) */}
-      {!isTablesMode && !isThinkingMode && !isGeoMode && !isGamesMode && (
-      <div style={{
-        position: 'relative', zIndex: 2, padding: '0 24px 8px',
-        display: 'flex', flexDirection: 'column', alignItems: 'center',
-      }}>
-        <MicButton phase={phase as BliepState | 'result'} c={c} onClick={handleMicClick} remaining={remaining} />
-
-        {(phase === 'result' || phase === 'confused') && threadTopic && (
-          <button onClick={clearThread} style={{
-            marginTop: 10, padding: '8px 16px', border: 'none',
-            background: 'transparent', cursor: 'pointer',
-            fontFamily: '"Nunito", system-ui', fontSize: 13.5, fontWeight: 800,
-            color: c.deepBlue, opacity: 0.6,
-            display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 999,
-          }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 2l2 5 5 1-3.5 3.5 1 5L12 14l-4.5 2.5 1-5L5 8l5-1z" fill="currentColor" />
-            </svg>
-            Nieuw onderwerp
-          </button>
-        )}
-      </div>
-      )}
 
       {/* Footer */}
-      <div style={{
-        position: 'relative', zIndex: 2,
-        marginTop: 20, paddingBottom: 14,
+      <div className="app-footer" style={{
         fontFamily: '"Patrick Hand", cursive', fontSize: 16,
         color: c.deepBlue, opacity: 0.6,
         textAlign: 'center',
       }}>Uitgevonden door Zoë ♥</div>
+
+      {isGamesMode && showRobotGallery && (
+        <RobotGallery history={robotHistory} onClose={() => setShowRobotGallery(false)} c={c} bg={bg} />
+      )}
 
       {showSheet && (
         <HistorySheet history={history} onClose={() => setShowSheet(false)} c={c} bg={bg} />

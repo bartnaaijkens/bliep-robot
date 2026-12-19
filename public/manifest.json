@@ -4,7 +4,7 @@
   "description": "De robot die op álle vragen een antwoord kan geven",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#F6EEF9",
   "theme_color": "#7A28A8",
   "icons": [

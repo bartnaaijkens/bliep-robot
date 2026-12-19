@@ -39,6 +39,8 @@ export function RobotGallery({ history, onClose, c, bg }: Props) {
         </div>
         <button
           onClick={onClose}
+          className="gallery-close"
+          aria-label="Sluiten"
           style={{
             width: 36, height: 36, borderRadius: '50%', border: 'none',
             background: bg.soft, cursor: 'pointer',
@@ -65,7 +67,7 @@ export function RobotGallery({ history, onClose, c, bg }: Props) {
         </div>
       ) : (
         <div style={{
-          display: 'grid', gridTemplateColumns: '1fr 1fr',
+          display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(200px, 45%), 1fr))',
           gap: 10, padding: 12,
         }}>
           {history.map(item => {

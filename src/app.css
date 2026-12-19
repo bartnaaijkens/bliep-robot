@@ -1,0 +1,107 @@
+/* Layout of the main app. The base rules are the phone layout; tablets override
+   them below. --z enlarges everything at once, because the components use px. */
+.app { min-height: 100dvh; }
+.app-top { position: relative; z-index: 2; }
+.app-header { padding: 4px 22px 0; display: flex; align-items: flex-start; justify-content: space-between; }
+.app-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.app-swatches { display: flex; gap: 10px; }
+.app-tabs { padding: 8px 22px 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.app-tabs button { padding: 6px 16px; }
+.app-topic { padding: 4px 22px 0; min-height: 38px; display: flex; justify-content: flex-start; }
+
+/* On a phone the two columns dissolve: question, Bliep, answer or game, microphone. */
+.app-main { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; align-items: center; }
+.app-side, .app-content { display: contents; }
+.app-question, .app-answer, .app-panel { width: 100%; box-sizing: border-box; padding: 0 18px; }
+.app-question { order: 1; min-height: 64px; }
+.app-bliep { order: 2; margin-top: 4px; padding: 0 18px; display: flex; flex-direction: column; align-items: center; }
+.app-answer { order: 3; min-height: 96px; margin-top: 10px; padding-bottom: 20px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.app-panel { order: 3; margin-top: auto; }
+.app-panel-tables { margin-top: 10px; }
+.app-mic { order: 4; margin-top: auto; padding: 0 24px 8px; display: flex; flex-direction: column; align-items: center; }
+.app-footer { position: relative; z-index: 2; margin-top: 20px; padding-bottom: 14px; }
+
+/* ── Tablet, both directions ─────────────────────────────────────────── */
+@media (min-width: 600px) and (orientation: portrait), (min-width: 900px) and (min-height: 440px) and (orientation: landscape) {
+  .app { --z: 1; --z-top: 1; height: 100dvh; min-height: 0; }
+  .app-top { zoom: var(--z-top); flex-shrink: 0; }
+  .app-main { min-height: 0; }
+  .app-footer { flex-shrink: 0; margin-top: 4px; padding-bottom: 8px; }
+
+  .app-tabs button { min-height: 44px; white-space: nowrap; flex-shrink: 0; }
+  .app-actions { gap: 20px; }
+  .app-swatches { gap: 22px; }
+  .app-swatches button { position: relative; }
+  .app-swatches button::after { content: ''; position: absolute; inset: -11px; }
+
+  /* 56px on the glass, whatever the zoom. */
+  .app-content button, .app-mic button { min-height: calc(56px / var(--z)); }
+  .app-topic button { position: relative; }
+  .app-topic button::after { content: ''; position: absolute; inset: -14px; }
+  .app-answer:empty, .app-question:empty { display: none; }
+
+  .history-panel { zoom: 1.3; max-width: 600px; margin: 0 auto; }
+  .gallery-close { width: 56px !important; height: 56px !important; font-size: 28px !important; }
+}
+
+/* ── Tablet upright: the phone order, larger and centred ─────────────── */
+@media (min-width: 600px) and (orientation: portrait) {
+  .app { --z: 1.1; --z-top: 1.1; }
+  .app-main { zoom: var(--z); overflow: hidden auto; scrollbar-width: none; }
+  .app-question, .app-answer, .app-panel { max-width: 460px; flex-shrink: 0; }
+  .app-bliep, .app-mic { flex-shrink: 0; }
+  .app-mic { padding-bottom: 24px; }
+  .app-panel { margin-top: 10px; }
+}
+@media (min-width: 600px) and (max-height: 1049px) and (orientation: portrait) {
+  .app-bliep { zoom: 0.75; }
+}
+@media (min-width: 760px) and (min-height: 1050px) and (orientation: portrait) {
+  .app { --z: 1.38; --z-top: 1.35; }
+}
+
+/* ── Tablet sideways: Bliep left, answer or game right ─────────────────
+   Bliep, the microphone and 'Nieuw onderwerp' must fit without scrolling,
+   so the left column has its own, smaller factor. */
+@media (min-width: 900px) and (min-height: 440px) and (orientation: landscape) {
+  .app { --z: 0.82; --z-side: 0.7; }
+  .app-side { --z: var(--z-side); }
+  .app-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 16px; padding: 6px 22px 0; }
+  .app-header { display: contents; }
+  .app-subtitle { display: none; }
+  .app-tabs { grid-column: 2; grid-row: 1; padding: 0; justify-content: safe center; }
+  .app-actions { grid-column: 3; grid-row: 1; }
+  .app-topic { grid-column: 1 / -1; min-height: 0; padding: 4px 0 0; }
+  .app-topic:empty { display: none; }
+
+  .app-main { display: grid; grid-template-columns: 2fr 3fr; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .app-side, .app-content { display: flex; flex-direction: column; zoom: var(--z); min-width: 0; min-height: 0; }
+  /* The left column never scrolls: that would clip the ripples around Bliep and the microphone. */
+  .app-content { overflow-y: auto; }
+  /* Auto margins centre the column, and unlike justify-content keep the top reachable when it scrolls. */
+  .app-side::before, .app-side::after, .app-content::before, .app-content::after { content: ''; margin: auto; }
+  .app-side > *, .app-content > * { flex-shrink: 0; }
+  .app-side::before, .app-content::before { order: 0; }
+  .app-side::after, .app-content::after { order: 9; }
+  .app-mic { margin-top: 18px; padding-bottom: 12px; }
+  .app-content { align-items: center; }
+  .app-question, .app-answer, .app-panel { max-width: 480px; }
+  .app-question { min-height: 0; }
+  .app-answer { min-height: 0; }
+  .app-panel, .app-panel-tables { margin-top: 0; padding-top: 6px; padding-bottom: 10px; }
+}
+@media (min-width: 900px) and (min-height: 530px) and (orientation: landscape) {
+  .app { --z: 1; --z-side: 0.9; }
+}
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+  .app { --z: 1.15; --z-side: 1; }
+}
+@media (min-width: 1100px) and (min-height: 640px) and (orientation: landscape) {
+  .app { --z: 1.3; --z-top: 1.2; --z-side: 1.08; }
+}
+@media (min-width: 1200px) and (min-height: 720px) and (orientation: landscape) {
+  .app { --z: 1.45; --z-top: 1.25; --z-side: 1.28; }
+}
+@media (min-width: 1400px) and (min-height: 880px) and (orientation: landscape) {
+  .app { --z: 1.7; --z-top: 1.4; --z-side: 1.55; }
+}

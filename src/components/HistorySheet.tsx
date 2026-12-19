@@ -23,7 +23,7 @@ export function HistorySheet({ history, onClose, c, bg }: Props) {
         position: 'absolute', inset: 0, background: 'rgba(45,10,70,0.35)',
         backdropFilter: 'blur(4px)',
       }} />
-      <div style={{
+      <div className="history-panel" style={{
         position: 'absolute', left: 0, right: 0, bottom: 0,
         background: bg.soft, borderRadius: '24px 24px 0 0',
         padding: '14px 22px 40px', maxHeight: '80%',

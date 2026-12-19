@@ -76,6 +76,7 @@ Child picks a mission (Ziekenhuis, Ruimteverkenner, Brandweer), then assembles a
 | File | Purpose |
 |---|---|
 | `src/App.tsx` | All app state, phase transitions, audio recording, fetch calls |
+| `src/app.css` | Page layout: phone by default, tablet rules (two columns in landscape, `--z` zoom factors) in media queries |
 | `src/hooks/useTTS.ts` | SpeechSynthesis wrapper |
 | `src/lib/palettes.ts` | Colour constants — `BLIEP_PALETTES` (character) + `PALETTE_BG` (background) |
 | `src/lib/history.ts` | localStorage read/write, `relativeTime()` helper |
