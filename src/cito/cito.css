@@ -197,6 +197,7 @@ p { margin: 0; line-height: 1.45; }
 .parents .secondary { min-height: 48px; font-size: 16px; padding: 6px 18px; }
 .parents select, .gate input { font: inherit; padding: 10px 14px; min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: #fff; color: var(--ink); }
 .missed-list { margin-top: 12px; }
+.share-row { justify-content: flex-start; margin-top: 12px; }
 .missed-list > div { padding: 12px 0; border-top: 1px solid var(--line); }
 .bad-text { color: var(--bad); }
 .gate { display: grid; gap: 14px; justify-items: center; }

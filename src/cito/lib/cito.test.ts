@@ -7,6 +7,7 @@ import { makeRng } from './rng'
 import { timeWords } from './time'
 import { bySkill, emptyProgress, isOpen, starsFor, tally, weakTopics } from './progress'
 import { advance, answer, buildDay, currentQuestion, isCorrect, isDone } from './session'
+import { buildReport } from './report'
 import type { DaySession } from './session'
 import type { Draft, Given, LogEntry, Question } from './types'
 
@@ -198,6 +199,8 @@ describe('session', () => {
     s = answer(s, right(q), 2)
     expect(s.feedback?.kind).toBe('hint-ok')
     expect(s.log[0].outcome).toBe('hint')
+    expect(s.log[0].first).toBeTruthy()
+    expect(s.log[0].first).not.toBe(s.log[0].correct)
     expect(answer(s, right(q), 3)).toBe(s)
   })
   it('twice wrong logs her answer and adds a variant at the end of the block', () => {
@@ -237,6 +240,25 @@ describe('session', () => {
     if (q.kind !== 'number') throw new Error('unexpected')
     const [h, m] = q.fields
     expect(isCorrect(q, { kind: 'number', values: [(h.answer + 12) % 24, m.answer] })).toBe(true)
+  })
+})
+
+describe('export', () => {
+  it('lists every question, with the first wrong answer', () => {
+    let s = buildDay(1, 'x', [])
+    const q = currentQuestion(s)
+    s = advance(answer(answer(s, wrong(q), 0), right(q), 60_000))
+    s = play(s, () => true)
+    const report = buildReport(s.log)
+    expect(report.match(/^(GOED|HINT|FOUT) /gm)).toHaveLength(s.log.length)
+    expect(report).toContain(`eerst: ${s.log[0].first}`)
+    expect(report).toContain('MISSIE 1')
+    expect(report).not.toMatch(/undefined|NaN|null/)
+  })
+  it('keeps no first answer when she is right at once, and reads old logs', () => {
+    const s = play(buildDay(7, 'x', []), () => true)
+    expect(s.log.some(e => 'first' in e)).toBe(false)
+    expect(buildReport([])).toContain('0 vragen')
   })
 })
 

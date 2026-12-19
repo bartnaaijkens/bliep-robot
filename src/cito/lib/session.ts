@@ -149,7 +149,9 @@ function record(s: DaySession, q: Question, g: Given, outcome: Outcome, at: numb
   return {
     day: s.day, skill: q.skill, topic: q.topic,
     prompt: q.label ?? q.prompt.replace(/\n/g, ' '),
-    given: givenText(q, g), correct: correctText(q), explanation: q.explanation,
+    given: givenText(q, g),
+    ...(s.feedback?.kind === 'try-again' && { first: givenText(q, s.feedback.given) }),
+    correct: correctText(q), explanation: q.explanation,
     outcome, retry: !!q.retry, at,
   }
 }

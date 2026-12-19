@@ -95,6 +95,8 @@ export interface LogEntry {
   topic: string
   prompt: string
   given: string
+  /** Her first answer, when the first try was wrong. Missing in older logs. */
+  first?: string
   correct: string
   explanation: string
   outcome: Outcome
