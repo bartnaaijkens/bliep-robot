@@ -1,13 +1,14 @@
-import type { Draft, Skill } from '../types'
+import { makeJumps } from '../jumps'
+import type { Draft, Jumps, Skill } from '../types'
 import type { Rng } from '../rng'
 
-interface Story { prompt: string; answer: number; after?: string; hint: string; explanation: string }
+interface Story { prompt: string; answer: number; after?: string; hint: string; explanation: string; jumps?: Jumps }
 
 function build(topic: string, s: Story, skill: Skill = 'redactie'): Draft {
   return {
     kind: 'number', skill, topic, bare: false, paper: true,
     prompt: s.prompt, fields: [{ answer: s.answer, after: s.after }],
-    hint: s.hint, explanation: s.explanation,
+    hint: s.hint, explanation: s.explanation, jumps: s.jumps,
   }
 }
 
@@ -19,7 +20,7 @@ const PLUSMIN: ((r: Rng) => Story)[] = [
     return {
       prompt: `Op zaterdag komen er ${a} mensen naar het museum. Op zondag komen er ${b}.\nHoeveel mensen komen er in het weekend?`,
       answer: a + b, hint: 'Je wilt weten hoeveel het samen is. Is dat plus of min?',
-      explanation: `Samen betekent plus: ${a} + ${b} = ${a + b}.`,
+      explanation: `Samen betekent plus: ${a} + ${b} = ${a + b}.`, jumps: makeJumps(a, b, 1),
     }
   },
   r => {
@@ -27,7 +28,7 @@ const PLUSMIN: ((r: Rng) => Story)[] = [
     return {
       prompt: `Een boek heeft ${a} bladzijden. ${r.pick(NAMES)} is op bladzijde ${b}.\nHoeveel bladzijden moeten er nog?`,
       answer: a - b, hint: `Hoeveel moet er nog bij ${b} om bij ${a} te komen?`,
-      explanation: `${a} − ${b} = ${a - b}.`,
+      explanation: `${a} − ${b} = ${a - b}.`, jumps: makeJumps(a, b, -1),
     }
   },
   r => {
@@ -35,7 +36,7 @@ const PLUSMIN: ((r: Rng) => Story)[] = [
     return {
       prompt: `De rode raket vliegt ${a} km. De blauwe raket vliegt ${a + d} km.\nHoeveel km vliegt de blauwe raket verder?`,
       answer: d, after: 'km', hint: 'Je zoekt het verschil tussen de twee getallen.',
-      explanation: `Het verschil is ${a + d} − ${a} = ${d}.`,
+      explanation: `Het verschil is ${a + d} − ${a} = ${d}.`, jumps: makeJumps(a + d, a, -1),
     }
   },
   r => {
@@ -43,7 +44,7 @@ const PLUSMIN: ((r: Rng) => Story)[] = [
     return {
       prompt: `De bakker heeft al ${a} broodjes verkocht. Er liggen er nog ${b}.\nHoeveel broodjes waren er eerst?`,
       answer: a + b, hint: 'Denk terug: de verkochte broodjes lagen er eerst ook nog.',
-      explanation: `Eerst waren ze er allemaal nog: ${a} + ${b} = ${a + b}.`,
+      explanation: `Eerst waren ze er allemaal nog: ${a} + ${b} = ${a + b}.`, jumps: makeJumps(a, b, 1),
     }
   },
   r => {
@@ -51,7 +52,7 @@ const PLUSMIN: ((r: Rng) => Story)[] = [
     return {
       prompt: `In de sporthal passen ${a} mensen. Er zijn nog ${b} plaatsen vrij.\nHoeveel mensen zitten er al?`,
       answer: a - b, hint: 'Alle plaatsen, min de plaatsen die leeg zijn.',
-      explanation: `${a} − ${b} = ${a - b}.`,
+      explanation: `${a} − ${b} = ${a - b}.`, jumps: makeJumps(a, b, -1),
     }
   },
   r => {
@@ -59,7 +60,7 @@ const PLUSMIN: ((r: Rng) => Story)[] = [
     return {
       prompt: `${name} heeft ${a} knikkers. Een vriend heeft er ${b} meer.\nHoeveel knikkers heeft de vriend?`,
       answer: a + b, hint: 'De vriend heeft er méér. Wordt het getal groter of kleiner?',
-      explanation: `${a} + ${b} = ${a + b}.`,
+      explanation: `${a} + ${b} = ${a + b}.`, jumps: makeJumps(a, b, 1),
     }
   },
 ]

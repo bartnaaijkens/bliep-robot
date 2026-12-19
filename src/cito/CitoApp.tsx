@@ -21,7 +21,7 @@ const PRACTICE = [
   { title: 'Klok en tijd', emoji: '🕐', topics: ['klok-rond-half', 'klok-digitaal', 'klok-middag', 'tijdsduur', 'tijdsduur-lastig'] },
   { title: 'Verhaaltjessommen', emoji: '🧩', topics: ['verhaal-plusmin', 'verhaal-keerdelen', 'verhaal-tweestap', 'verhaal-afronden', 'verhaal-helft'] },
   { title: 'Plus en min', emoji: '➕', topics: ['plus-kaal', 'min-kaal', 'plusmin-handig'] },
-  { title: 'Keer en delen', emoji: '✖️', topics: ['tafel-moeilijk', 'delen-kaal', 'tafel-makkelijk'] },
+  { title: 'Keer en delen', emoji: '✖️', topics: ['tafel-moeilijk', 'delen-kaal', 'keer-groot'] },
   { title: 'Geld en meten', emoji: '💶', topics: ['geld-tellen', 'wisselgeld', 'prijstabel', 'meten-omrekenen', 'kalender'] },
   { title: 'Dictee', emoji: '✏️', topics: ['gesloten', 'eiij', 'eindd', 'cht', 'meervoud', 'open', 'fv', 'aaiooi', 'eeuw', 'ngnk'].map(t => `spelling-${t}`) },
 ]

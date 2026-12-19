@@ -44,6 +44,17 @@ export interface Field {
   pad?: boolean
 }
 
+/** Jumps on an empty number line ("boogjes"), as drawn at school. */
+export interface Jumps {
+  start: number
+  /** Signed, in the order she makes them. */
+  steps: number[]
+  /** How many landings the hint already fills in. */
+  shown: number
+  /** Set when the jumps themselves are the answer, as in counting on from 498 to 502. */
+  find?: 'steps'
+}
+
 interface Base {
   skill: Skill
   /** Generator key, so a variant of the same question can be made later. */
@@ -52,6 +63,7 @@ interface Base {
   hint: string
   explanation: string
   visual?: Visual
+  jumps?: Jumps
   /** True for bare sums (kale sommen), false for questions with a context. */
   bare?: boolean
   /** Suggest scrap paper. */

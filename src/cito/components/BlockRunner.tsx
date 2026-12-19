@@ -4,6 +4,7 @@ import { TEXTS } from '../lib/content/texts'
 import { correctText, currentQuestion } from '../lib/session'
 import type { DaySession } from '../lib/session'
 import type { Given, Question } from '../lib/types'
+import { JumpLine } from './JumpLine'
 import { ClockPad, LetterPad, NumberPad } from './Pads'
 import { ReadingView } from './ReadingView'
 import { ShapeGrid, VisualView } from './VisualView'
@@ -68,6 +69,9 @@ export function BlockRunner({ session, hasVoice, speak, onAnswer, onNext, onExit
     return () => { clearTimeout(timer); window.removeEventListener('keydown', on) }
   }, [settled, onNext])
 
+  // For a story, arcs in the hint would give away whether it is plus or minus.
+  const showJumps = !!q.jumps && !!fb && fb.kind !== 'direct' && (settled || !!q.bare)
+
   const praise = PRAISE[(session.block * 7 + session.index) % PRAISE.length]
   const mood = !fb ? 'idle' : fb.kind === 'direct' || fb.kind === 'hint-ok' ? 'speaking' : 'thinking'
 
@@ -107,6 +111,7 @@ export function BlockRunner({ session, hasVoice, speak, onAnswer, onNext, onExit
                   {q.kind === 'dictation' && !hasVoice ? `Welk woord is goed geschreven?\n${q.sentence.replace(new RegExp(`\\b${q.word}\\b`, 'i'), '……')}` : q.prompt}
                 </p>
                 {q.visual && <div className="visual"><VisualView visual={q.visual} /></div>}
+                {showJumps && <JumpLine jumps={q.jumps!} hint={!settled} />}
                 {dictation && <button type="button" className="speak-big" onClick={sayWord}>🔊<span>Nog een keer</span></button>}
                 <div className="extras">
                   {hasVoice && q.kind !== 'dictation' && <button type="button" className="speak" onClick={() => speak(spoken(q.prompt))}>🔊 Lees voor</button>}

@@ -3,6 +3,7 @@ import { DAYS, MIX_TOPICS } from './days'
 import { SPELLING, SPELLING_CATEGORIES } from './content/spelling'
 import { TEXTS } from './content/texts'
 import { GENERATORS } from './generators'
+import { landings, makeJumps } from './jumps'
 import { makeRng } from './rng'
 import { timeWords } from './time'
 import { bySkill, emptyProgress, isOpen, starsFor, tally, weakTopics } from './progress'
@@ -65,7 +66,7 @@ describe('generators', () => {
     }
   })
 
-  it.each(['tafel-makkelijk', 'tafel-moeilijk', 'delen-kaal', 'plus-kaal', 'min-kaal', 'plusmin-handig'])('%s: recomputed answer matches', topic => {
+  it.each(['tafel-makkelijk', 'tafel-moeilijk', 'delen-kaal', 'keer-groot', 'plus-kaal', 'min-kaal', 'plusmin-handig'])('%s: recomputed answer matches', topic => {
     for (const q of samples(topic)) {
       const [, a, op, b] = q.prompt.match(/^(\d+) (\S) (\d+) =$/)!
       const x = Number(a), y = Number(b)
@@ -103,6 +104,30 @@ describe('generators', () => {
       expect([q.fields[0].answer, q.fields[0].after]).toEqual([d.getDate(), months[d.getMonth()]])
     }
     expect(seen).toBeGreaterThan(100)
+  })
+})
+
+describe('jumps on the number line', () => {
+  it('splits like at school, through the round number', () => {
+    expect(makeJumps(48, 36, 1).steps).toEqual([30, 2, 4])
+    expect(makeJumps(63, 27, -1).steps).toEqual([-20, -3, -4])
+    expect(makeJumps(800, 201, -1).steps).toEqual([-200, -1])
+    expect(makeJumps(325, 275, 1).steps).toEqual([200, 70, 5])
+    expect(makeJumps(650, 300, -1)).toEqual({ start: 650, steps: [-300], shown: 0 })
+  })
+  it.each(['plus-kaal', 'min-kaal', 'plusmin-handig', 'verhaal-plusmin'])('%s: jumps lead to the answer, the hint does not show it', topic => {
+    for (const q of samples(topic)) {
+      if (q.kind !== 'number' || !q.jumps) throw new Error('no jumps')
+      const { answer } = q.fields[0], at = landings(q.jumps)
+      expect(q.jumps.steps.every(s => s !== 0)).toBe(true)
+      if (q.jumps.find) expect(q.jumps.steps.reduce((a, b) => a + b, 0)).toBe(answer)
+      else {
+        expect(at[at.length - 1]).toBe(answer)
+        expect(q.jumps.shown).toBeLessThan(q.jumps.steps.length)
+        expect(at.slice(0, q.jumps.shown + 1)).not.toContain(answer)
+      }
+      if (q.bare) expect(q.hint).not.toMatch(new RegExp(`= ${answer}\\b`))
+    }
   })
 })
 

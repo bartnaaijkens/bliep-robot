@@ -87,6 +87,9 @@ p { margin: 0; line-height: 1.45; }
 .clock-num { font: 800 19px 'Nunito', sans-serif; fill: var(--ink); }
 .svg-num { font: 800 21px 'Nunito', sans-serif; fill: var(--ink); }
 .svg-num.small { font-size: 15px; }
+.jumps { width: 100%; max-width: 620px; flex: none; }
+.jump-label { font: 800 19px 'Nunito', sans-serif; }
+.svg-num.unknown { fill: var(--try); font-size: 25px; }
 .wide { width: 100%; max-width: 620px; }
 .digital { font: 800 74px/1 ui-monospace, 'Roboto Mono', monospace; background: #1E2A24; color: #8CF5B5; padding: 22px 30px; border-radius: 18px; border: 6px solid #46574E; }
 .extras { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }

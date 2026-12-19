@@ -27,6 +27,7 @@ export const GENERATORS: Record<string, (r: Rng) => Draft> = {
   'tafel-makkelijk': a.tafelMakkelijk,
   'tafel-moeilijk': a.tafelMoeilijk,
   'delen-kaal': a.delenKaal,
+  'keer-groot': a.keerGroot,
   'plus-kaal': a.plusKaal,
   'min-kaal': a.minKaal,
   'plusmin-handig': a.plusminHandig,

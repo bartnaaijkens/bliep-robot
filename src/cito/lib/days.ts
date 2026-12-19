@@ -98,7 +98,7 @@ export const DAYS: DayPlan[] = [
     blocks: [
       { title: 'Hoelang duurt het?', emoji: '⏳', topics: x('tijdsduur-lastig', 5) },
       { title: 'Denkstappen', emoji: '🧩', topics: x('verhaal-tweestap', 5) },
-      { title: 'Keer en delen', emoji: '✖️', topics: [...x('tafel-moeilijk', 3), ...x('delen-kaal', 3), ...x('verhaal-keerdelen', 4)] },
+      { title: 'Keer en delen', emoji: '✖️', topics: [...x('keer-groot', 3), ...x('delen-kaal', 3), ...x('verhaal-keerdelen', 4)] },
     ],
   },
   {

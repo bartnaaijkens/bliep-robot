@@ -1,4 +1,5 @@
-import type { Draft } from '../types'
+import { jumpText, makeJumps, signed } from '../jumps'
+import type { Draft, Jumps } from '../types'
 import type { Rng } from '../rng'
 
 function table(r: Rng, tables: number[], topic: string): Draft {
@@ -32,21 +33,44 @@ export function delenKaal(r: Rng): Draft {
   }
 }
 
-/** Splits b into hundreds, tens and ones and describes the steps. */
-function steps(a: number, b: number, sign: 1 | -1): string {
-  const parts = [Math.floor(b / 100) * 100, Math.floor((b % 100) / 10) * 10, b % 10].filter(Boolean)
-  const op = sign === 1 ? '+' : '−'
-  let cur = a
-  return parts.map(p => {
-    const from = cur
-    cur += sign * p
-    return `${from} ${op} ${p} = ${cur}`
-  }).join(', ')
+function jumpHint(j: Jumps): string {
+  const [first] = j.steps
+  if (j.steps.length === 1) return `Je kunt dit in één sprong doen: ${signed(first)}.`
+  return `Maak sprongen op de getallenlijn. De eerste is ${j.start} ${first < 0 ? '−' : '+'} ${Math.abs(first)} = ${j.start + first}.`
 }
+
+/** One step beyond the tables: 4 × 30, 3 × 15, 120 : 4, 48 : 3. */
+export function keerGroot(r: Rng): Draft {
+  const a = r.int(2, 6)
+  const round = r.next() < 0.5
+  const b = round ? r.int(2, 6) * 10 : r.int(11, 16)
+  const n = a * b
+  const base = { kind: 'number', skill: 'keerdelen', topic: 'keer-groot', bare: true } as const
+  if (r.next() < 0.6) return {
+    ...base, prompt: `${a} × ${b} =`, fields: [{ answer: n }],
+    hint: round ? `Reken eerst ${a} × ${b / 10}. Maak het dan 10 keer zo groot.` : `Splits ${b} in 10 en ${b - 10}. Reken eerst ${a} × 10.`,
+    explanation: round ? `${a} × ${b / 10} = ${n / 10}, dus ${a} × ${b} = ${n}.` : `${a} × 10 = ${a * 10} en ${a} × ${b - 10} = ${a * (b - 10)}. Samen is dat ${n}.`,
+  }
+  return {
+    ...base, prompt: `${n} : ${a} =`, fields: [{ answer: b }],
+    hint: round ? `Reken eerst ${n / 10} : ${a}. Maak het dan 10 keer zo groot.` : `Haal er eerst 10 × ${a} = ${a * 10} af. Hoeveel keer past ${a} in de rest?`,
+    explanation: round ? `${n / 10} : ${a} = ${b / 10}, dus ${n} : ${a} = ${b}.` : `10 × ${a} = ${a * 10}. Dan is er nog ${n - a * 10}, en dat is ${b - 10} × ${a}. 10 + ${b - 10} = ${b}.`,
+  }
+}
+
+/*
+ * Bare plus and minus sums mix easy, medium and hard. In the Cito M5 test most
+ * questions are answered correctly by 40 to 90% of the children, 66 to 69% on
+ * average, so a session should not consist of hard sums only.
+ */
 
 export function plusKaal(r: Rng): Draft {
   let a: number, b: number
-  if (r.next() < 0.35) {
+  const level = r.next()
+  if (level < 0.25) {
+    a = r.int(12, 60) * 10
+    b = r.int(11, 35) * 10
+  } else if (level < 0.5) {
     // Friendly numbers that make a round hundred, such as 325 + 275.
     const total = r.int(4, 10) * 100
     a = r.int(5, total / 25 - 5) * 25
@@ -56,30 +80,45 @@ export function plusKaal(r: Rng): Draft {
     a = r.int(115, 640)
     b = r.int(105, 990 - a > 340 ? 340 : 990 - a)
   }
+  const jumps = makeJumps(a, b, 1)
   return {
     kind: 'number', skill: 'plusmin', topic: 'plus-kaal', bare: true, paper: true,
     prompt: `${a} + ${b} =`,
     fields: [{ answer: a + b }],
-    hint: `Splits ${b}. Doe er eerst de honderdtallen bij: ${a} + ${Math.floor(b / 100) * 100} = ${a + Math.floor(b / 100) * 100}.`,
-    explanation: `${steps(a, b, 1)}.`,
+    hint: jumpHint(jumps),
+    explanation: `${jumpText(jumps)}.`,
+    jumps,
   }
 }
 
 export function minKaal(r: Rng): Draft {
   let a: number, b: number
-  if (r.next() < 0.45) {
+  const level = r.next()
+  if (level < 0.25) {
+    a = r.int(35, 98) * 10
+    b = r.int(11, a / 10 - 12) * 10
+  } else if (level < 0.45) {
+    // From a round hundred: 800 − 201, 600 − 250.
     a = r.int(4, 10) * 100
-    b = r.int(101, a - 110)
+    b = r.int(1, a / 100 - 2) * 100 + (r.next() < 0.5 ? r.int(1, 9) : r.int(1, 9) * 10)
+  } else if (level < 0.8) {
+    // At most one of the tens and ones has to be borrowed.
+    do {
+      a = r.int(350, 990)
+      b = r.int(105, a - 110)
+    } while (a % 10 < b % 10 && a % 100 < b % 100)
   } else {
     a = r.int(350, 990)
     b = r.int(105, a - 110)
   }
+  const jumps = makeJumps(a, b, -1)
   return {
     kind: 'number', skill: 'plusmin', topic: 'min-kaal', bare: true, paper: true,
     prompt: `${a} − ${b} =`,
     fields: [{ answer: a - b }],
-    hint: `Haal er eerst de honderdtallen af: ${a} − ${Math.floor(b / 100) * 100} = ${a - Math.floor(b / 100) * 100}.`,
-    explanation: `${steps(a, b, -1)}.`,
+    hint: jumpHint(jumps),
+    explanation: `${jumpText(jumps)}.`,
+    jumps,
   }
 }
 
@@ -96,6 +135,7 @@ export function plusminHandig(r: Rng): Draft {
       fields: [{ answer: b + round - d }],
       hint: `${round - d} is bijna ${round}. Reken eerst ${b} + ${round}.`,
       explanation: `${b} + ${round} = ${b + round}. Dat is ${d} te veel, dus ${b + round - d}.`,
+      jumps: { start: b, steps: [round, -d], shown: 0 },
     }
   }
   if (kind === 2) {
@@ -108,6 +148,7 @@ export function plusminHandig(r: Rng): Draft {
       fields: [{ answer: a - round + d }],
       hint: `${round - d} is bijna ${round}. Reken eerst ${a} − ${round}.`,
       explanation: `${a} − ${round} = ${a - round}. Je haalde er ${d} te veel af, dus ${a - round + d}.`,
+      jumps: { start: a, steps: [-round, d], shown: 0 },
     }
   }
   const round = r.int(3, 9) * 100
@@ -119,5 +160,6 @@ export function plusminHandig(r: Rng): Draft {
     fields: [{ answer: up + down }],
     hint: `De getallen liggen dicht bij elkaar. Tel door van ${round - down} naar ${round + up}.`,
     explanation: `Van ${round - down} naar ${round} is ${down}, en dan nog ${up}. Samen ${up + down}.`,
+    jumps: { start: round - down, steps: [down, up], shown: 0, find: 'steps' },
   }
 }
