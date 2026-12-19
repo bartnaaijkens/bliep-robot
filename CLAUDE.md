@@ -10,6 +10,7 @@ A hobby PWA for a 7-year-old. Voice Q&A robot in Dutch, hosted on Cloudflare Pag
 npm run dev          # Vite dev server (UI only, /api/ask returns 404)
 npm run build        # TypeScript check + Vite build → dist/
 npm run pages:dev    # Full-stack local dev via Wrangler (needs dist/ built first)
+npm test             # Vitest (Cito module)
 npm run deploy       # build + wrangler pages deploy dist
 ```
 
@@ -97,6 +98,16 @@ Child picks a mission (Ziekenhuis, Ruimteverkenner, Brandweer), then assembles a
 | `src/components/BuildSparkle.tsx` | CSS-animated ✨ burst particles when a robot part is added |
 | `src/components/RobotScore.tsx` | End-of-game stars, score chip, per-part breakdown, replay/change-mission buttons |
 | `functions/api/ask.ts` | OpenAI gateway — validates origin, transcribes uploaded audio, generates Dutch answer/topic |
+
+## Cito module (`/cito/`)
+
+A separate page (`cito/index.html` → `src/cito/`) that prepares for the Dutch Cito tests, mid group 5 (M5, "Leerling in beeld"). Fully offline, no OpenAI, progress in `localStorage` under `bliep_cito_progress`.
+
+- 13 missions, defined as data in `src/cito/lib/days.ts`. Each opens when the one before it is finished; nothing is tied to a date. In the code a mission is called `day`.
+- Questions come from seeded generators (`src/cito/lib/generators/`) and handwritten content (`src/cito/lib/content/`).
+- `session.ts` holds the pure answer flow (hint → second try → explanation → variant), `progress.ts` the scores and weak skills.
+- Missions 7 and 13 are in test mode (`exam`): no hints or feedback until the end.
+- Run `npm test` after changing generators, content or the path.
 
 ## Secrets and environment
 

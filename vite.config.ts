@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  build: {
+    rollupOptions: { input: { main: 'index.html', cito: 'cito/index.html' } },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -11,6 +14,8 @@ export default defineConfig({
       manifest: false, // we use our own manifest.json in public/
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2}'],
+        // /cito/ is its own page; without this the service worker would serve the main app there.
+        navigateFallbackDenylist: [/^\/cito/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com/,

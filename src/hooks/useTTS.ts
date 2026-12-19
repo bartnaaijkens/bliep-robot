@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 // iOS Safari reports speechSynthesis.paused=true after cancel() (a WebKit bug).
 // Calling resume() in that state breaks subsequent speak() calls silently.
@@ -72,4 +72,29 @@ export function useTTS(): TTSResult {
   }, [supported])
 
   return { speak, stop, supported }
+}
+
+/**
+ * Whether the device has a Dutch voice. Chrome on Android loads its voices
+ * late, so this waits for `voiceschanged` before concluding there is none.
+ */
+export function useDutchVoice(): 'checking' | 'yes' | 'no' {
+  const [state, setState] = useState<'checking' | 'yes' | 'no'>('checking')
+  useEffect(() => {
+    if (!('speechSynthesis' in window)) { setState('no'); return }
+    const synth = window.speechSynthesis
+    const check = () => {
+      const found = synth.getVoices().some(v => v.lang.toLowerCase().startsWith('nl'))
+      if (found) setState('yes')
+      return found
+    }
+    if (check()) return
+    synth.addEventListener?.('voiceschanged', check)
+    const timer = setTimeout(() => { if (!check()) setState('no') }, 3000)
+    return () => {
+      clearTimeout(timer)
+      synth.removeEventListener?.('voiceschanged', check)
+    }
+  }, [])
+  return state
 }
