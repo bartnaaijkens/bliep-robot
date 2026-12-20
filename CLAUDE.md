@@ -19,7 +19,7 @@ npm run deploy       # build + wrangler pages deploy dist
 - **Frontend**: `src/` — React 19 SPA, no router, single `App.tsx` state machine
 - **Backend**: `functions/api/ask.ts` — Cloudflare Pages Function, handles audio transcription + answer generation via OpenAI
 - **History**: `localStorage` only — no database, no auth
-- **Voice in**: Browser `MediaRecorder` capture, transcribed server-side by OpenAI (`gpt-4o-mini-transcribe`, language `nl`)
+- **Voice in**: Browser `MediaRecorder` capture, transcribed server-side by OpenAI (`gpt-transcribe`, language `nl`)
 - **Voice out**: Web Speech API `SpeechSynthesis` (`nl-NL`)
 
 ## App modes

@@ -42,8 +42,8 @@ Built as a PWA so it can be added to the phone home screen and shared with class
 | Frontend | React 19 + TypeScript, Vite 8 |
 | Hosting | Cloudflare Pages (free tier) |
 | API proxy | Cloudflare Pages Functions |
-| AI | OpenAI `gpt-4o-mini` |
-| Voice in | Browser `MediaRecorder` + OpenAI transcription (`gpt-4o-mini-transcribe`, nl) |
+| AI | OpenAI `gpt-6-luna` |
+| Voice in | Browser `MediaRecorder` + OpenAI transcription (`gpt-transcribe`, nl) |
 | Voice out | Web Speech API (`SpeechSynthesis`, nl-NL) |
 | History | `localStorage` — no database |
 | PWA | `vite-plugin-pwa` + Web App Manifest |

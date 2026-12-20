@@ -96,9 +96,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     if (audio && audio.size > 0 && audio.size <= MAX_AUDIO_BYTES) {
       const transcriptionForm = new FormData()
       const fileType = audio.type || 'audio/webm'
-      transcriptionForm.append('file', new File([audio], 'customization.webm', { type: fileType }))
-      transcriptionForm.append('model', 'gpt-4o-mini-transcribe')
-      transcriptionForm.append('language', 'nl')
+      // OpenAI reads the format from the file name; iOS records mp4 instead of webm
+      const fileExt = fileType.includes('mp4') ? 'mp4' : 'webm'
+      transcriptionForm.append('file', new File([audio], `customization.${fileExt}`, { type: fileType }))
+      transcriptionForm.append('model', 'gpt-transcribe')
+      transcriptionForm.append('languages[]', 'nl')
 
       const transcriptionRes = await fetch('https://api.openai.com/v1/audio/transcriptions', {
         method: 'POST',

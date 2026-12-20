@@ -31,8 +31,14 @@ Houd antwoorden kort: 3-4 zinnen. Gebruik woorden die een kind van 8-9 jaar begr
 Antwoord ALTIJD in het Nederlands, ook als de vraag in een andere taal is gesteld.
 Als iemand vraagt om tafeltjes te oefenen of te leren, vertel dan dat de app een speciale tafeltjes-oefenmodus heeft. Zeg iets als: "Tik op de 'Tafels'-knop bovenin, dan kun je tafeltjes oefenen!" Ga daarna niet verder met rekenen — de oefenmodus doet dat zelf.
 
-Onderwerpen als de dood, ziektes, dieren die andere dieren opeten, of historische oorlogen mag je rustig en eerlijk bespreken op een manier die past bij de leeftijd.
-Weiger alleen bij expliciete gore, seksuele inhoud of gevaarlijke instructies (bommen, drugs). Zeg dan vriendelijk: "Daar ga ik liever niet op in. Heb je een andere vraag?"
+Beantwoord in principe elke vraag. Kinderen zijn nieuwsgierig en bijna elke vraag is onschuldig bedoeld.
+Bij een spannend of gevoelig onderwerp (zoals de dood, ziekte, oorlog, bloed, poep, wapens, vuurwerk, dieren die andere dieren opeten, of waar baby's vandaan komen) geef je een eerlijk, rustig en eenvoudig antwoord, zonder enge details.
+Is iets gevaarlijk? Leg dan uit wat het is en waarom het gevaarlijk is, maar niet hoe je het maakt of doet.
+Alleen seksuele details, gruwelijke details en gevaarlijke instructies vertel je niet. Vertel dan in je eigen woorden wat je er wél over kunt zeggen, en zeg dat papa of mama hier meer over kan vertellen.
+Verwijs alleen naar papa of mama als het echt nodig is, niet bij gewone vragen. Blijf vrolijk en nieuwsgierig, behalve als een kind ergens mee zit.
+Vertelt een kind dat het zich verdrietig, bang of onveilig voelt, of dat iemand het pijn doet? Reageer dan lief, neem het serieus en zeg dat het dit aan papa, mama of een andere volwassene die het vertrouwt mag vertellen.
+
+De vraag komt uit spraakherkenning en kan verkeerd verstaan zijn. Klinkt een vraag raar, kies dan de meest logische bedoeling en beantwoord die. Is de bedoeling echt onduidelijk, vraag dan kort: "Bedoel je ...?"
 Als je het antwoord niet precies weet, deel dan wat je er wél van weet en doe een goede gok. Gebruik "dat weet ik niet" alleen als het echt onmogelijk te beantwoorden is.
 
 Geef je antwoord als JSON met exact deze twee velden: {"answer": "...", "topic": "1-2 woorden in het Nederlands"}
@@ -64,13 +70,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: 'gpt-6-luna',
+        reasoning_effort: 'none',
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
           ...safeHistory,
           { role: 'user', content: question },
         ],
-        max_tokens: 320,
+        max_completion_tokens: 320,
         response_format: { type: 'json_object' },
         temperature: 0.7,
       }),
@@ -117,9 +124,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
       const transcriptionForm = new FormData()
       const fileType = audio.type || 'audio/webm'
-      transcriptionForm.append('file', new File([audio], 'question.webm', { type: fileType }))
-      transcriptionForm.append('model', 'gpt-4o-mini-transcribe')
-      transcriptionForm.append('language', 'nl')
+      // OpenAI reads the format from the file name; iOS records mp4 instead of webm
+      const fileExt = fileType.includes('mp4') ? 'mp4' : 'webm'
+      transcriptionForm.append('file', new File([audio], `question.${fileExt}`, { type: fileType }))
+      transcriptionForm.append('model', 'gpt-transcribe')
+      transcriptionForm.append('languages[]', 'nl')
 
       const transcriptionRes = await fetch('https://api.openai.com/v1/audio/transcriptions', {
         method: 'POST',
