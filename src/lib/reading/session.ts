@@ -17,6 +17,8 @@ export interface ReadingSession {
 }
 
 const PATTERN: ReadingTask['kind'][] = ['sound', 'sound', 'blend', 'build', 'sound', 'blend', 'build', 'trace']
+// Islands without words (the start) practise hearing and writing the sounds.
+const SOUNDS_ONLY: ReadingTask['kind'][] = ['sound', 'trace', 'sound', 'sound', 'trace', 'sound', 'sound', 'trace']
 
 export function buildReadingSession(island: number, seed: string = String(Date.now())): ReadingSession {
   const rng = makeRng(`${island}-${seed}`)
@@ -29,10 +31,12 @@ export function buildReadingSession(island: number, seed: string = String(Date.n
   let soundIdx = 0
   const words = rng.shuffle(def.words)
   let wordIdx = 0
+  let traceIdx = rng.int(0, 9)
   const nextWord = () => words[wordIdx++ % words.length]
   const allPictures = [...new Set(ISLANDS.flatMap(i => i.words.map(x => x.emoji)))]
 
-  const tasks = PATTERN.map((kind): ReadingTask => {
+  const pattern = def.words.length > 0 ? PATTERN : SOUNDS_ONLY
+  const tasks = pattern.map((kind): ReadingTask => {
     if (kind === 'sound') {
       const sound = soundPool[soundIdx++ % soundPool.length]
       const others = rng.shuffle(known.filter(s => s !== sound)).slice(0, optionCount - 1)
@@ -49,7 +53,9 @@ export function buildReadingSession(island: number, seed: string = String(Date.n
       return { kind, word, tiles: rng.shuffle([...word.sounds, ...extra]) }
     }
     const letters = def.sounds.flatMap(lettersOf).filter(l => LETTER_STROKES[l])
-    return { kind: 'trace', letter: rng.pick(letters) }
+    // Different letters on the trace tasks where possible.
+    const letter = letters[traceIdx++ % letters.length]
+    return { kind: 'trace', letter }
   })
 
   return { island, tasks, index: 0, firstTry: [] }

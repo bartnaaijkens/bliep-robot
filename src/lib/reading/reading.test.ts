@@ -17,8 +17,8 @@ describe('islands', () => {
       }
     })
   })
-  it('have at least two words and never teach a sound twice', () => {
-    for (const island of ISLANDS) expect(island.words.length).toBeGreaterThanOrEqual(2)
+  it('have words after the start island and never teach a sound twice', () => {
+    for (const island of ISLANDS.slice(1)) expect(island.words.length).toBeGreaterThanOrEqual(2)
     expect(new Set(ALL_SOUNDS).size).toBe(ALL_SOUNDS.length)
   })
   it('have speech, a key word and traceable letters for every sound', () => {

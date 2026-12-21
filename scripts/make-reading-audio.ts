@@ -5,6 +5,9 @@
  *   OPENAI_API_KEY=sk-... node scripts/make-reading-audio.ts            # only missing clips
  *   OPENAI_API_KEY=sk-... node scripts/make-reading-audio.ts --only m,aa,maan   # redo these
  *
+ * Note: the letter sounds in public/audio/reading/klanken/ were chosen by ear and partly recorded
+ * by hand (g, s, w, ei). Do not redo them with --only unless you mean to replace that work.
+ *
  * TTS_MODEL and TTS_VOICE override the model and voice.
  */
 import { mkdir, writeFile, access } from 'node:fs/promises'
@@ -39,20 +42,25 @@ let made = 0
 for (const job of jobs) {
   const out = join(root, job.file)
   if (only ? !only.has(job.id) : await exists(out)) continue
-  const res = await fetch('https://api.openai.com/v1/audio/speech', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, voice, input: job.input, instructions: job.instructions, response_format: 'mp3', speed: 0.9 }),
-  })
-  if (!res.ok) {
-    console.error(`${job.id}: ${res.status} ${await res.text()}`)
-    process.exit(1)
+  // The voice sometimes returns silence (tiny file) or rambles on (huge file) for a lone sound: retry.
+  let bytes = Buffer.alloc(0)
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const res = await fetch('https://api.openai.com/v1/audio/speech', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, voice, input: job.input, instructions: job.instructions, response_format: 'mp3', speed: 0.9 }),
+    })
+    if (!res.ok) {
+      console.error(`${job.id}: ${res.status} ${await res.text()}`)
+      process.exit(1)
+    }
+    bytes = Buffer.from(await res.arrayBuffer())
+    if (bytes.length >= 10_000 && bytes.length <= 80_000) break
   }
   await mkdir(dirname(out), { recursive: true })
-  const bytes = Buffer.from(await res.arrayBuffer())
   await writeFile(out, bytes)
   made++
-  // The voice sometimes returns silence for a lone sound: such clips are tiny.
-  console.log(bytes.length < 10_000 ? `⚠ ${job.file} is very short, maybe silent: listen and redo with --only ${job.id}` : `✓ ${job.file}`)
+  const odd = bytes.length < 10_000 || bytes.length > 80_000
+  console.log(odd ? `⚠ ${job.file} still looks silent or too long: listen and redo with --only ${job.id}` : `✓ ${job.file}`)
 }
 console.log(`${made} clips made, ${jobs.length} in total.`)
