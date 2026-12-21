@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { DAYS, MIX_TOPICS } from './days'
-import { SPELLING, SPELLING_CATEGORIES } from './content/spelling'
+import { RECOGNITION_POOLS, SCHOOL_TYPES, SPELLING, SPELLING_CATEGORIES, typeOf } from './content/spelling'
 import { TEXTS } from './content/texts'
-import { GENERATORS } from './generators'
+import { GENERATORS, alsoFits } from './generators'
 import { landings, makeJumps } from './jumps'
 import { makeRng } from './rng'
 import { timeWords } from './time'
@@ -58,9 +58,11 @@ describe('generators', () => {
         }
       }
       if (q.kind === 'choice') {
-        expect(q.options).toHaveLength(4)
+        // Recognising a spelling category gives three options: not every word has more that clearly do not fit.
+        const n = topic.startsWith('herken') ? 3 : 4
+        expect(q.options).toHaveLength(n)
         expect(q.options[q.correct]).toBeDefined()
-        expect(new Set(q.options).size).toBe(4)
+        expect(new Set(q.options).size).toBe(n)
         if (q.shapes) expect(new Set(q.shapes.map(s => JSON.stringify(s))).size).toBe(4)
       }
     }
@@ -134,16 +136,59 @@ describe('jumps on the number line', () => {
 describe('content', () => {
   it('every dictation word stands exactly once, literally, in its sentence', () => {
     for (const s of SPELLING) {
-      expect(s.sentence.split(/[^\p{L}]+/u).filter(x => x === s.word), s.word).toHaveLength(1)
+      expect(s.sentence.split(/[^\p{L}']+/u).filter(x => x === s.word), s.word).toHaveLength(1)
       expect(s.sentence).toMatch(/^\p{Lu}.*\.$/u)
       expect(s.sentence).not.toMatch(/\b(ik|mijn)\b/i)
       expect(new Set([s.word, ...s.wrong]).size).toBe(3)
-      expect(s.word).toMatch(/^[a-z]+$/)
+      expect(s.word).toMatch(/^[a-z]+('s)?$/)
     }
   })
-  it('has six unique words per category', () => {
+  it('has six unique words per category, three for the ligt-legt-zegt exception', () => {
     expect(new Set(SPELLING.map(s => s.word)).size).toBe(SPELLING.length)
-    for (const c of Object.keys(SPELLING_CATEGORIES)) expect(SPELLING.filter(s => s.category === c)).toHaveLength(6)
+    for (const c of Object.keys(SPELLING_CATEGORIES)) expect(SPELLING.filter(s => s.category === c), c).toHaveLength(c === 'ligt' ? 3 : 6)
+  })
+  it('gives every word of the rule card a known school type', () => {
+    for (const s of SPELLING) {
+      const t = typeOf(s)
+      if (t) expect(SCHOOL_TYPES[t], s.word).toBeDefined()
+    }
+    const covered = new Set(SPELLING.flatMap(s => { const t = typeOf(s); return t ? [SCHOOL_TYPES[t].nr] : [] }))
+    expect([...covered].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+  })
+  it('spells each word by the rule of its type', () => {
+    const fits: Record<string, RegExp> = {
+      zing: /ng/, plank: /nk/, lucht: /cht/, eer: /eer|oor|eur|eel/, aaiooi: /aai|ooi|oei/, eeuw: /eeuw|ieuw/,
+      langer: /[dt]$|d[a-z]+$/, brijtje: /b$/, voorvoegsel: /^(be|ge|ver)/, verklein: /[^e](je|tje|pje)$/, etje: /etje$/,
+      ig: /ig$/, lijk: /lijk$/, kilo: /^[^aeiou]*i[^aeiou]+[aeiou]/, apostrof: /[aiouy]'s$/,
+      speciaalhak: /[lr][a-z]$/, kort: /^[^aeiou]*[aeiou]([^aeiou])\1/, lang: /^[^aeiou]*[aeiou][^aeiou][aeiou]/,
+    }
+    for (const s of SPELLING) {
+      const t = typeOf(s)
+      if (t && fits[t]) expect(s.word, `${s.word} (${t})`).toMatch(fits[t])
+    }
+  })
+  it.each(Object.keys(RECOGNITION_POOLS))('%s has one right type and two that do not fit', topic => {
+    for (const q of samples(topic)) {
+      if (q.kind !== 'choice') throw new Error('expected a choice')
+      expect(new Set(q.options).size).toBe(3)
+      const word = q.prompt.split('\n')[1]
+      const s = SPELLING.find(x => x.word === word)!
+      const own = SCHOOL_TYPES[typeOf(s)!]
+      expect(q.options[q.correct]).toBe(own.name)
+      const skip = alsoFits(word, s.alsoFits)
+      for (const o of q.options.filter((_, i) => i !== q.correct)) {
+        const nr = Object.values(SCHOOL_TYPES).find(t => t.name === o)!.nr
+        expect(nr).not.toBe(own.nr)
+        expect(skip.has(nr), `${word}: ${o}`).toBe(false)
+        expect(RECOGNITION_POOLS[topic]).toContain(nr)
+      }
+    }
+  })
+  it('accepts a curly apostrophe from a tablet keyboard', () => {
+    const q = { ...GENERATORS['spelling-apostrof'](makeRng('x')), id: 'x' } as Question
+    if (q.kind !== 'dictation') throw new Error('expected dictation')
+    expect(isCorrect(q, { kind: 'dictation', word: q.word.replace("'", '’') })).toBe(true)
+    expect(isCorrect(q, { kind: 'dictation', word: q.word.replace("'", '') })).toBe(false)
   })
   it('texts have the planned length, five questions and matching gaps', () => {
     for (const t of TEXTS) {

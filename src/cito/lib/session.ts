@@ -100,6 +100,8 @@ export function buildDay(day: number, seed: string, weak: string[]): DaySession 
 
 export function buildPractice(title: string, topics: string[], seed: string): DaySession {
   const used = new Set<string>()
+  // A long list is shuffled, so every topic gets its turn over several rounds.
+  if (topics.length > PRACTICE_LENGTH) topics = makeRng(`${seed}/topics`).shuffle(topics)
   const questions = Array.from({ length: PRACTICE_LENGTH }, (_, i) => makeQuestion(topics[i % topics.length], `${seed}-0-${i}`, used))
   return start(0, seed, false, [{ title, emoji: '🚀', questions }])
 }
@@ -119,7 +121,7 @@ export function isCorrect(q: Question, g: Given): boolean {
     case 'clock':
       return g.kind === 'clock' && g.h % 12 === q.h % 12 && g.m === q.m
     case 'dictation':
-      return g.kind === 'dictation' && g.word.trim().toLowerCase() === q.word
+      return g.kind === 'dictation' && g.word.trim().toLowerCase().replace(/[’‘`´]/g, "'") === q.word
   }
 }
 

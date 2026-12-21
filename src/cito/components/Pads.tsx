@@ -78,6 +78,7 @@ export function LetterPad({ disabled, onSubmit }: { disabled: boolean; onSubmit:
   const press = (key: string) => {
     if (disabled) return
     if (/^[a-z]$/i.test(key)) setWord(w => (w.length < 18 ? w + key.toLowerCase() : w))
+    else if (/^['’‘`´]$/.test(key)) setWord(w => (w.length < 18 ? w + "'" : w))
     else if (key === 'Backspace') setWord(w => w.slice(0, -1))
     else if (key === 'Enter' && word) onSubmit(word)
   }
@@ -85,7 +86,7 @@ export function LetterPad({ disabled, onSubmit }: { disabled: boolean; onSubmit:
   return (
     <div className="pad letters">
       <div className="word" aria-live="polite">{word || ' '}</div>
-      {['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((row, i) => (
+      {['qwertyuiop', "asdfghjkl'", 'zxcvbnm'].map((row, i) => (
         <div className="letter-row" key={row}>
           {[...row].map(k => <button type="button" key={k} disabled={disabled} onClick={() => press(k)}>{k}</button>)}
           {i === 2 && <button type="button" className="wide-key" disabled={disabled} onClick={() => press('Backspace')} aria-label="Wis">⌫</button>}

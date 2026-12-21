@@ -5,7 +5,11 @@ import * as w from './wordProblems'
 import * as c from './clock'
 import * as p from './practical'
 import * as g from './geometry'
-import { SPELLING, SPELLING_CATEGORIES } from '../content/spelling'
+import { RECOGNITION_POOLS, SCHOOL_TYPES, SPELLING, SPELLING_CATEGORIES, typeOf } from '../content/spelling'
+import type { SpellingWord } from '../content/spelling'
+
+/** A word with its own type (zingwoord or plankwoord in one category) gets that rule, others the category's. */
+const ruleOf = (s: SpellingWord) => (s.type ? SCHOOL_TYPES[s.type].rule : SPELLING_CATEGORIES[s.category].rule)
 
 function dictation(category: string) {
   const words = SPELLING.filter(s => s.category === category)
@@ -18,7 +22,49 @@ function dictation(category: string) {
       word: s.word, sentence: s.sentence,
       options: r.shuffle([s.word, ...s.wrong]),
       hint: SPELLING_CATEGORIES[category].hint,
-      explanation: `Je schrijft: ${s.word}. ${SPELLING_CATEGORIES[category].rule}`,
+      explanation: `Je schrijft: ${s.word}. ${ruleOf(s)}`,
+    }
+  }
+}
+
+/** What a word looks like at a glance: those type numbers are never offered as a wrong option. */
+const LOOKS_LIKE: [number, RegExp][] = [
+  [2, /ng/], [3, /cht/], [4, /nk/], [5, /eer|oor|eur|eel/], [6, /aai|ooi|oei/], [7, /eeuw|ieuw/],
+  [8, /[dtb]$|^(eb|heb|web|drab|krab|slab|kwab|rib|schub|schrob)$/], [9, /^(be|ge|ver)/],
+  [11, /je$/], [12, /ig$|lijk$/], [14, /'s$/],
+]
+
+/** Type numbers a word could also pass for, besides its own. */
+export function alsoFits(word: string, extra: number[] = []): Set<number> {
+  const out = new Set(extra)
+  for (const [nr, re] of LOOKS_LIKE) if (re.test(word)) out.add(nr)
+  // Every word of more than one klankgroep is also a klankgroepenwoord.
+  // (aai, ooi, oei with an e after them is two klankgroepen too: koo-ien.)
+  if ((word.match(/[aeiouy]+/g) ?? []).length > 1 || /(aai|ooi|oei)e/.test(word)) out.add(10)
+  return out
+}
+
+/** The card name of a type number, such as Langermaakwoord for 8. */
+const mainName = (nr: number) => Object.values(SCHOOL_TYPES).find(t => t.nr === nr)!.name
+
+/** "Wat voor woord is dit?": one right type and two that clearly do not fit. */
+function recognition(topic: string, pool: number[]) {
+  const words = SPELLING.flatMap(s => {
+    const t = typeOf(s)
+    return t && pool.includes(SCHOOL_TYPES[t].nr) ? [{ s, type: SCHOOL_TYPES[t] }] : []
+  })
+  return (r: Rng): Draft => {
+    const { s, type } = r.pick(words)
+    const skip = alsoFits(s.word, s.alsoFits)
+    const others = r.shuffle(pool.filter(nr => nr !== type.nr && !skip.has(nr))).slice(0, 2)
+    const options = r.shuffle([type.name, ...others.map(mainName)])
+    return {
+      kind: 'choice', skill: 'spelling', topic,
+      prompt: `Wat voor woord is dit?\n${s.word}`,
+      label: `Welk woord: ${s.word}`,
+      options, correct: options.indexOf(type.name),
+      hint: 'Zoek het moeilijke stukje in het woord. Welke regel hoort daarbij?',
+      explanation: `${s.word}: ${ruleOf(s)}`,
     }
   }
 }
@@ -60,4 +106,5 @@ export const GENERATORS: Record<string, (r: Rng) => Draft> = {
   'spiegelbeeld': g.spiegelbeeld,
   'past-stukje': g.pastStukje,
   ...Object.fromEntries(Object.keys(SPELLING_CATEGORIES).map(k => [`spelling-${k}`, dictation(k)])),
+  ...Object.fromEntries(Object.entries(RECOGNITION_POOLS).map(([k, pool]) => [k, recognition(k, pool)])),
 }

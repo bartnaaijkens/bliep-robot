@@ -20,6 +20,8 @@ export interface DayPlan {
 
 const x = (topic: string, n: number): string[] => Array(n).fill(topic)
 const dictee = (...topics: string[]) => topics.map(t => `spelling-${t}`)
+/** Dictation words, then two "Wat voor woord is dit?" questions with the school categories. */
+const dicteeHerken = (pool: string, ...topics: string[]) => [...dictee(...topics), pool, pool]
 
 export const DAYS: DayPlan[] = [
   {
@@ -51,7 +53,7 @@ export const DAYS: DayPlan[] = [
     blocks: [
       { title: 'Digitale klok', emoji: '⏰', topics: x('klok-digitaal', 10) },
       { title: 'Minsommen', emoji: '➖', topics: [...x('min-kaal', 4), ...x('verhaal-plusmin', 2)] },
-      { title: 'Dictee', emoji: '✏️', topics: dictee('fv', 'sz', 'ngnk', 'fv', 'sz', 'ngnk') },
+      { title: 'Dictee', emoji: '✏️', topics: dicteeHerken('herken-a', 'fv', 'sz', 'ngnk', 'speciaalhak', 'sz', 'ngnk') },
     ],
   },
   {
@@ -67,7 +69,7 @@ export const DAYS: DayPlan[] = [
     blocks: [
       { title: 'Hoelang duurt het?', emoji: '⏳', topics: x('tijdsduur', 5) },
       { title: 'Verhaaltjessommen', emoji: '🧩', topics: ['verhaal-keerdelen', 'verhaal-helft', 'verhaal-keerdelen', 'verhaal-helft', 'verhaal-afronden'] },
-      { title: 'Dictee', emoji: '✏️', topics: dictee('aaiooi', 'eeroor', 'eiij', 'aaiooi', 'eeroor', 'eiij') },
+      { title: 'Dictee', emoji: '✏️', topics: dicteeHerken('herken-b', 'aaiooi', 'eeroor', 'eiij', 'aaiooi', 'eel', 'eiij') },
     ],
   },
   {
@@ -82,7 +84,7 @@ export const DAYS: DayPlan[] = [
     blocks: [
       { title: 'Geld', emoji: '💶', topics: ['geld-tellen', 'geld-wisselen', 'geld-tellen', 'wisselgeld', 'prijstabel', 'wisselgeld'] },
       { title: 'Klokkijken', emoji: '🕐', topics: ['klok-vijf-tien', 'klok-digitaal', 'klok-middag', 'klok-rond-half', 'klok-digitaal', 'klok-middag', 'klok-rond-half', 'klok-middag'] },
-      { title: 'Dictee', emoji: '✏️', topics: dictee('voorvoegsel', 'eindd', 'voorvoegsel', 'eindd', 'openeind', 'eindd') },
+      { title: 'Dictee', emoji: '✏️', topics: dicteeHerken('herken-c', 'voorvoegsel', 'eindd', 'voorvoegsel', 'langert', 'openeind', 'brijtje') },
     ],
   },
   {
@@ -106,7 +108,7 @@ export const DAYS: DayPlan[] = [
     blocks: [
       { title: 'Kalender', emoji: '📅', topics: x('kalender', 5) },
       { title: 'Twee teksten', emoji: '📖', text: 'sneeuw' },
-      { title: 'Dictee', emoji: '✏️', topics: dictee('cht', 'eeuw', 'meervoud', 'emelen', 'eeuw', 'meervoud') },
+      { title: 'Dictee', emoji: '✏️', topics: dicteeHerken('herken-alle', 'cht', 'eeuw', 'meervoud', 'emelen', 'achtervoegsel', 'kilo') },
     ],
   },
   {
@@ -120,7 +122,7 @@ export const DAYS: DayPlan[] = [
     day: 13, planet: 'Lanceerbasis', part: 'het vuur', color: '#FF9F6B', exam: true,
     blocks: [
       { title: 'Rekenmix', emoji: '🎲', topics: ['plus-kaal', 'plaatswaarde', 'tafel-moeilijk', 'klok-digitaal', 'verhaal-plusmin', 'min-kaal', 'wisselgeld', 'verhaal-afronden', 'delen-kaal', 'tijdsduur', 'past-stukje', 'verhaal-tweestap'] },
-      { title: 'Dictee', emoji: '✏️', topics: dictee('gesloten', 'eiij', 'eindd', 'cht') },
+      { title: 'Dictee', emoji: '✏️', topics: dictee('gesloten', 'eiij', 'eindd', 'cht', 'apostrof') },
       { title: 'Lezen', emoji: '📖', text: 'schoolplein' },
     ],
   },

@@ -5,6 +5,7 @@ import { BlockRunner } from './components/BlockRunner'
 import { ParentView } from './components/ParentView'
 import { Reward } from './components/Reward'
 import { SpaceMap } from './components/SpaceMap'
+import { SPELLING_CATEGORIES } from './lib/content/spelling'
 import { DAYS } from './lib/days'
 import { emptyProgress, loadProgress, saveProgress, starsFor, tally, weakTopics } from './lib/progress'
 import type { Progress } from './lib/progress'
@@ -23,7 +24,8 @@ const PRACTICE = [
   { title: 'Plus en min', emoji: '➕', topics: ['plus-kaal', 'min-kaal', 'plusmin-handig'] },
   { title: 'Keer en delen', emoji: '✖️', topics: ['tafel-moeilijk', 'delen-kaal', 'keer-groot'] },
   { title: 'Geld en meten', emoji: '💶', topics: ['geld-tellen', 'wisselgeld', 'prijstabel', 'meten-omrekenen', 'kalender'] },
-  { title: 'Dictee', emoji: '✏️', topics: ['gesloten', 'eiij', 'eindd', 'cht', 'meervoud', 'open', 'fv', 'aaiooi', 'eeuw', 'ngnk'].map(t => `spelling-${t}`) },
+  { title: 'Dictee', emoji: '✏️', topics: Object.keys(SPELLING_CATEGORIES).map(t => `spelling-${t}`) },
+  { title: 'Welk woord is het?', emoji: '🔎', topics: ['herken-alle'] },
 ]
 
 const newSeed = () => `${Date.now()}`
