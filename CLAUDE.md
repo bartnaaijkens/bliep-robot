@@ -2,7 +2,7 @@
 
 ## What this is
 
-A hobby PWA for a 7-year-old. Voice Q&A robot in Dutch, hosted on Cloudflare Pages for free. Simplicity and low operational cost matter more than sophistication.
+A hobby PWA for two sisters: Zoë (8) and Evi (5). Voice Q&A robot in Dutch, hosted on Cloudflare Pages for free. Simplicity and low operational cost matter more than sophistication.
 
 ## Commands
 
@@ -10,7 +10,7 @@ A hobby PWA for a 7-year-old. Voice Q&A robot in Dutch, hosted on Cloudflare Pag
 npm run dev          # Vite dev server (UI only, /api/ask returns 404)
 npm run build        # TypeScript check + Vite build → dist/
 npm run pages:dev    # Full-stack local dev via Wrangler (needs dist/ built first)
-npm test             # Vitest (Cito module)
+npm test             # Vitest (Cito, cards, reading, numbers, wardrobe)
 npm run deploy       # build + wrangler pages deploy dist
 ```
 
@@ -22,9 +22,17 @@ npm run deploy       # build + wrangler pages deploy dist
 - **Voice in**: Browser `MediaRecorder` capture, transcribed server-side by OpenAI (`gpt-transcribe`, language `nl`)
 - **Voice out**: Web Speech API `SpeechSynthesis` (`nl-NL`)
 
+## Profiles
+
+On first start a `ProfilePicker` asks who is playing (Zoë or Evi); the name chip in the header switches. Stored in `localStorage` (`bliep-profile`), see `src/lib/profile.ts`. `PROFILE_TABS` decides the tabs:
+- Zoë: Vragen, Tafels, Denken, Kaart, Spellen
+- Evi: Vragen, Lezen, Cijfers, Spellen
+
+Question history, the wardrobe and the card mode are kept per profile. `/api/ask` gets `profile`; for Evi the system prompt adds a block for a 5-year-old (2-3 short sentences). Zoë's age is computed from her birth date.
+
 ## App modes
 
-The app has five modes, switched via a scrollable tab bar at the top:
+The app has seven modes, switched via a scrollable tab bar at the top (which ones depends on the profile):
 
 | Mode | Label | Description |
 |---|---|---|
@@ -32,7 +40,9 @@ The app has five modes, switched via a scrollable tab bar at the top:
 | `tables` | ✖ Tafels | Multiplication tables practice |
 | `thinking` | 🧠 Denken | Critical & logical thinking (multiple choice) |
 | `geo` | 🗺 Kaart | Dutch geography practice (multiple choice) |
-| `games` | 🎮 Spellen | Games hub — contains Plantentuin and Robot Bouwen |
+| `reading` | 📖 Lezen | Evi's reading adventure: sounds, reading and writing words, tracing letters |
+| `numbers` | 🔢 Cijfers | Evi's number adventure: recognising numbers 0–30, counting, dice, writing digits |
+| `games` | 🎮 Spellen | Games hub — Bliep-kaarten, Plantentuin and Robot Bouwen |
 
 ## Phase state machine
 
@@ -56,6 +66,29 @@ thinking-question → thinking-correct ↘
                  ↘ thinking-wrong   → thinking-done → (replay)
 ```
 No setup screen — session starts immediately on tab switch. 10 questions per session sampled from a 150-question bank across 3 difficulty levels. Level stored in `localStorage` and adjusted after each session (≥90% → up, ≤50% → down).
+
+**Reading mode (Leesavontuur, Evi):**
+```
+reading-map → reading-task (8 tasks) → reading-done → reading-map
+            ↘ reading-wardrobe
+```
+10 islands in `src/lib/reading/words.ts`, each teaching new sounds in group-3 order (sounds, not letter names); a word only uses sounds from its island or earlier (tested). Each island opens when the one before is finished. A session mixes four task kinds (`session.ts`): *sound* (hear a sound, tap the letter), *blend* (hakken & plakken: tap the sounds, glue, pick the picture), *build* (hear a word, fill the boxes with letter tiles) and *trace* (trace a letter on a canvas; `trace.ts` holds the letter strokes and the coverage score). Wrong answer → hint → answer shown; never a penalty. Stars count first tries. Progress in `bliep_reading_progress`.
+
+Sounds and words are recorded clips in `public/audio/reading/{klanken,woorden}/`, made once with OpenAI TTS by `node scripts/make-reading-audio.ts` (needs `OPENAI_API_KEY` in the environment; skips existing files, `--only a,b` redoes some). The browser voice is the fallback when a clip is missing. Speech for reading and cards goes through the `voice` object in `App.tsx`, which makes Bliep talk while it plays.
+
+**Number mode (Cijfers, Evi):**
+```
+numbers-map → numbers-task (8 tasks) → numbers-done → numbers-map
+```
+8 islands in `src/lib/numbers/levels.ts`, starting slowly (1–3, 4–6, 7–10, 0, 11–15, …, 26–30). Task kinds (`numbers/session.ts`): *hear* (hear a number, tap it), *count* (tap the things to count; grouped in rows of ten like school ten-frames), *dice* (Bliep throws one or two dice, read the pips; numbers 1–12), *next* (what comes next when counting) and *trace* (write a digit, reusing `ReadingTrace`; digit strokes live in `reading/trace.ts`). Answer options include look-alikes such as 12/21. Progress in `bliep_numbers_progress`. The numbers 0–30 are recorded clips in `public/audio/numbers/`, made by the same script.
+
+**Wardrobe (idea of Zoë):** Evi wins clothes and accessories (`src/lib/wardrobe.ts`, 20 items in 4 slots): one the first time a reading or number island is done with ≥2 stars, and one per day for winning the card game. `GiftReveal` shows the present; `Wardrobe` (phase `wardrobe`, opened from the maps or next to Bliep) puts items on and off. `BliepCharacter` draws the worn items (`outfit` prop) inside its animated body, so they move along.
+
+**Games mode — Bliep-kaarten (card game against Bliep):**
+```
+games-menu → cards-play → cards-done → cards-play
+```
+Own name and card design, familiar rules: match colour or number; skip, +2, colour chooser; 7 cards; call "Bliep!" with one card left (normal mode). Easy mode (Evi's default): no +2, no call, playable cards are raised. Pure rules in `src/lib/cards.ts` (tested, including whole simulated games); `CardGame.tsx` holds the game state and Bliep's timed moves.
 
 **Games mode — Plantentuin (Plant Garden):**
 ```
@@ -98,6 +131,15 @@ Child picks a mission (Ziekenhuis, Ruimteverkenner, Brandweer), then assembles a
 | `src/components/RobotBuilding.tsx` | Main robot assembly — step-by-step part selection, robot preview row, sparkle animation |
 | `src/components/BuildSparkle.tsx` | CSS-animated ✨ burst particles when a robot part is added |
 | `src/components/RobotScore.tsx` | End-of-game stars, score chip, per-part breakdown, replay/change-mission buttons |
+| `src/lib/profile.ts` | Profiles (Zoë / Evi) and the tabs each one sees |
+| `src/lib/reading/` | Reading adventure: islands and words, sessions and progress, letter strokes, speech data, audio player |
+| `src/components/reading/` | Reading screens: map, the four task kinds, score, shared tiles |
+| `src/lib/numbers/` | Number adventure: levels, sessions and progress |
+| `src/components/numbers/` | Number screens: map with number line, the pick-a-number tasks, rolling dice |
+| `src/lib/wardrobe.ts` | Wardrobe items, winning and wearing them |
+| `src/lib/cards.ts` | Bliep-kaarten rules and Bliep's strategy |
+| `src/components/CardGame.tsx` | Card game screen; `CardView.tsx` draws a card, `CardScore.tsx` the end |
+| `scripts/make-reading-audio.ts` | One-off recording of the reading sounds and words |
 | `functions/api/ask.ts` | OpenAI gateway — validates origin, transcribes uploaded audio, generates Dutch answer/topic |
 
 ## Cito module (`/cito/`)
@@ -125,5 +167,5 @@ The visual design was prototyped in Claude Design (`design-extract/` in `.gitign
 - No database — history in `localStorage`, capped at 50 items
 - No auth — the app is intentionally public and shareable
 - Dutch language throughout — copy, TTS (`nl-NL`), transcription (`nl`), and LLM system prompt
-- Keep answers short (3–4 sentences) — target audience is 7-year-olds
+- Keep answers short (3–4 sentences for Zoë, 2–3 for Evi)
 - Free Cloudflare tier — do not add services that incur cost (KV, D1, R2, etc.)

@@ -18,6 +18,12 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/cito/],
         runtimeCaching: [
           {
+            // Recorded sounds and words of the reading adventure, kept once heard.
+            urlPattern: ({ url }) => url.pathname.startsWith('/audio/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'reading-audio', rangeRequests: true, cacheableResponse: { statuses: [0, 200] } },
+          },
+          {
             urlPattern: /^https:\/\/fonts\.googleapis\.com/,
             handler: 'CacheFirst',
             options: { cacheName: 'google-fonts', expiration: { maxAgeSeconds: 60 * 60 * 24 * 365 } },

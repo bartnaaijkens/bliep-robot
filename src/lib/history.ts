@@ -5,21 +5,25 @@ export interface HistoryItem {
   ts: number
 }
 
-const KEY = 'bliep_history'
+import type { ProfileId } from './profile'
+
 const MAX = 50
 
-export function loadHistory(): HistoryItem[] {
+// Zoë keeps the original key, so her history from before profiles stays.
+const keyFor = (profile: ProfileId) => profile === 'zoe' ? 'bliep_history' : `bliep_history_${profile}`
+
+export function loadHistory(profile: ProfileId): HistoryItem[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]') as HistoryItem[]
+    return JSON.parse(localStorage.getItem(keyFor(profile)) ?? '[]') as HistoryItem[]
   } catch {
     return []
   }
 }
 
-export function saveItem(item: HistoryItem): void {
-  const current = loadHistory()
+export function saveItem(profile: ProfileId, item: HistoryItem): void {
+  const current = loadHistory(profile)
   const updated = [item, ...current].slice(0, MAX)
-  localStorage.setItem(KEY, JSON.stringify(updated))
+  localStorage.setItem(keyFor(profile), JSON.stringify(updated))
 }
 
 export function relativeTime(ts: number): string {

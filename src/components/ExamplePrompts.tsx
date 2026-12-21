@@ -1,17 +1,29 @@
 import { useMemo } from 'react'
 import type { BliepPalette, BgPalette } from '../lib/palettes'
 import { EXAMPLE_PROMPTS } from '../lib/palettes'
+import type { ProfileId } from '../lib/profile'
+
+/** Shorter, simpler questions for Evi (5). */
+const EVI_PROMPTS = [
+  'Waarom is de lucht blauw?', 'Hoe slapen vissen?', 'Waarom blaft een hond?', 'Waar woont een egel?',
+  'Waarom is ijs koud?', 'Hoe groot is een olifant?', 'Wat eet een konijn?', 'Waarom regent het?',
+  'Kunnen vogels slapen?', 'Waarom heeft een zebra strepen?', 'Hoe maak je een regenboog?',
+  'Waarom valt de maan niet?', 'Wat doet een bij?', 'Waarom hebben katten snorharen?',
+  'Hoe groeit een bloem?', 'Waarom zijn bananen krom?', 'Hoe bouwt een vogel een nest?',
+  'Bestaan eenhoorns?', 'Waarom moet ik slapen?', 'Hoe hoog kan een giraf kijken?',
+].map(label => ({ label }))
 
 interface Props {
   c: BliepPalette
   bg: BgPalette
   onPick: (label: string) => void
+  profile?: ProfileId
 }
 
-export function ExamplePrompts({ c, bg: _bg, onPick }: Props) {
+export function ExamplePrompts({ c, bg: _bg, onPick, profile = 'zoe' }: Props) {
   const picks = useMemo(() =>
-    [...EXAMPLE_PROMPTS].sort(() => Math.random() - 0.5).slice(0, 5)
-  , [])
+    [...(profile === 'evi' ? EVI_PROMPTS : EXAMPLE_PROMPTS)].sort(() => Math.random() - 0.5).slice(0, 5)
+  , [profile])
 
   return (
     <div style={{

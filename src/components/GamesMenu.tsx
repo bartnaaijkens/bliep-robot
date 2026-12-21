@@ -1,6 +1,6 @@
 import type { BliepPalette, BgPalette } from '../lib/palettes'
 
-type GameId = 'garden' | 'robot'
+type GameId = 'cards' | 'garden' | 'robot'
 
 interface GameCard {
   id: GameId
@@ -11,6 +11,13 @@ interface GameCard {
 }
 
 const GAME_CARDS: GameCard[] = [
+  {
+    id: 'cards',
+    emoji: '🃏',
+    title: 'Bliep-kaarten',
+    subtitle: 'Kleur of getal: wie is als eerste zijn kaarten kwijt?',
+    color: '#E5484D',
+  },
   {
     id: 'garden',
     emoji: '🌱',

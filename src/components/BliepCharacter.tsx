@@ -1,5 +1,7 @@
 import type { PaletteName } from '../lib/palettes'
 import { BLIEP_PALETTES } from '../lib/palettes'
+import { ITEM_BY_ID } from '../lib/wardrobe'
+import type { Outfit, Slot } from '../lib/wardrobe'
 
 export type BliepState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'confused'
 
@@ -7,9 +9,19 @@ interface Props {
   state?: BliepState
   palette?: PaletteName
   size?: number
+  /** Won clothes and accessories, drawn on top so they move with Bliep. */
+  outfit?: Outfit
 }
 
-export function BliepCharacter({ state = 'idle', palette = 'classic', size = 222 }: Props) {
+/** Where each slot sits on Bliep, in the 240-unit box: centre x, centre y, font size, tilt. */
+const SLOT_PLACE: Record<Slot, { x: number; y: number; size: number; rotate: number }> = {
+  head: { x: 112, y: 4, size: 72, rotate: -10 },
+  eyes: { x: 120, y: 114, size: 92, rotate: 0 },
+  neck: { x: 120, y: 200, size: 46, rotate: 0 },
+  hand: { x: 8, y: 150, size: 62, rotate: -14 },
+}
+
+export function BliepCharacter({ state = 'idle', palette = 'classic', size = 222, outfit }: Props) {
   const c = BLIEP_PALETTES[palette]
   const s = size
   const px = (n: number) => n * (s / 240)
@@ -50,6 +62,7 @@ export function BliepCharacter({ state = 'idle', palette = 'classic', size = 222
         @keyframes bliep-mouth-talk { 0%{transform:scaleY(0.4);border-radius:100% 100% ${px(20)}px ${px(20)}px/60% 60% ${px(20)}px ${px(20)}px;} 25%{transform:scaleY(1.0);} 50%{transform:scaleY(0.7);} 75%{transform:scaleY(1.1);} 100%{transform:scaleY(0.4);} }
         @keyframes bliep-think-dots { 0%,100%{opacity:0.25;transform:translateY(0);} 50%{opacity:1;transform:translateY(${px(-3)}px);} }
         @keyframes bliep-ripple { 0%{transform:scale(0.85);opacity:0.55;} 100%{transform:scale(1.55);opacity:0;} }
+        @keyframes bliep-wear   { 0%{opacity:0;scale:1.8;} 60%{opacity:1;scale:0.9;} 100%{scale:1;} }
         @keyframes bliep-qmark  { 0%,100%{transform:translateY(0) rotate(-8deg);opacity:0.85;} 50%{transform:translateY(${px(-4)}px) rotate(8deg);opacity:1;} }
       `}</style>
 
@@ -201,6 +214,22 @@ export function BliepCharacter({ state = 'idle', palette = 'classic', size = 222
             pointerEvents: 'none',
           }} />
         </div>
+
+        {outfit && (Object.entries(outfit) as [Slot, string][]).map(([slot, id]) => {
+          const item = ITEM_BY_ID[id]
+          if (!item) return null
+          const place = SLOT_PLACE[slot]
+          return (
+            <div key={id} aria-hidden="true" style={{
+              position: 'absolute', left: px(place.x), top: px(place.y),
+              transform: `translate(-50%, -50%) rotate(${place.rotate}deg)`,
+              fontSize: px(place.size), lineHeight: 1, zIndex: 8, pointerEvents: 'none',
+              filter: `drop-shadow(0 ${px(2)}px ${px(3)}px rgba(0,0,0,0.25))`,
+            }}>
+              <div style={{ animation: 'bliep-wear 0.45s ease-out both' }}>{item.emoji}</div>
+            </div>
+          )
+        })}
       </div>
     </div>
   )

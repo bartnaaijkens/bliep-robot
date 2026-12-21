@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { BliepCharacter } from './components/BliepCharacter'
 import { MicButton } from './components/MicButton'
 import { AnswerBubble } from './components/AnswerBubble'
@@ -60,6 +60,40 @@ import type { RobotSession, MissionId, CategoryId, PartKey } from './lib/robot'
 import { loadRobotHistory, saveRobotImage } from './lib/robotHistory'
 import type { RobotHistoryItem } from './lib/robotHistory'
 import { getRemainingQuestions, consumeQuestion, hoursUntilResetLabel, setVip, WARNING_QUESTIONS } from './lib/rateLimit'
+import { PROFILES, PROFILE_TABS, loadProfile, saveProfile } from './lib/profile'
+import type { AppMode, ProfileId } from './lib/profile'
+import { ProfilePicker } from './components/ProfilePicker'
+import { GiftReveal } from './components/GiftReveal'
+import { Wardrobe } from './components/Wardrobe'
+import { cardGift, loadWardrobe, saveWardrobe, toggleWear, unlockNext } from './lib/wardrobe'
+import type { Wardrobe as WardrobeState, WardrobeItem } from './lib/wardrobe'
+import { CardGame } from './components/CardGame'
+import { CardScore } from './components/CardScore'
+import type { CardMode, Player } from './lib/cards'
+import { loadCardMode, saveCardMode } from './lib/cardsMode'
+import { ReadingStyles, TaskHeader as TaskDots } from './components/reading/ui'
+import { ReadingMap } from './components/reading/ReadingMap'
+import { ReadingSound } from './components/reading/ReadingSound'
+import { ReadingBlend } from './components/reading/ReadingBlend'
+import { ReadingBuild } from './components/reading/ReadingBuild'
+import { ReadingTrace } from './components/reading/ReadingTrace'
+import { ReadingScore } from './components/reading/ReadingScore'
+import {
+  buildReadingSession, currentTask, finishTask, isSessionDone, loadReadingProgress,
+  recordIsland, saveReadingProgress, sessionStars,
+} from './lib/reading/session'
+import type { ReadingProgress, ReadingSession } from './lib/reading/session'
+import { ISLANDS } from './lib/reading/words'
+import { numberFallback, playNumber, playSound, playWord, soundFallback, stopAudio, unlockAudio } from './lib/reading/sounds'
+import { NumbersMap } from './components/numbers/NumbersMap'
+import { NumberTaskView } from './components/numbers/NumberTaskView'
+import { NUMBER_LEVELS } from './lib/numbers/levels'
+import {
+  buildNumberSession, currentNumberTask, finishNumberTask, isNumberSessionDone, loadNumberProgress,
+  numberSessionStars, recordNumberLevel, saveNumberProgress,
+} from './lib/numbers/session'
+import type { NumberProgress, NumberSession } from './lib/numbers/session'
+import type { ReadingVoice } from './lib/reading/sounds'
 
 async function compressImageB64(b64: string, size = 400): Promise<string> {
   return new Promise(resolve => {
@@ -74,7 +108,6 @@ async function compressImageB64(b64: string, size = 400): Promise<string> {
   })
 }
 
-type AppMode = 'questions' | 'tables' | 'thinking' | 'geo' | 'games'
 type Phase = BliepState | 'result'
            | 'tables-setup' | 'tables-question' | 'tables-correct' | 'tables-wrong' | 'tables-done'
            | 'thinking-question' | 'thinking-correct' | 'thinking-wrong' | 'thinking-done'
@@ -83,6 +116,26 @@ type Phase = BliepState | 'result'
            | 'garden-select' | 'garden-growing' | 'garden-action' | 'garden-done'
            | 'robot-select' | 'robot-building' | 'robot-fact' | 'robot-done'
            | 'robot-customize' | 'robot-listening' | 'robot-generating'
+           | 'reading-map' | 'reading-task' | 'reading-done'
+           | 'numbers-map' | 'numbers-task' | 'numbers-done'
+           | 'wardrobe'
+           | 'cards-play' | 'cards-done'
+
+const PRAISE = ['Goed zo!', 'Super!', 'Knap hoor!', 'Yes, goed!', 'Wauw!', 'Helemaal goed!']
+const PRAISE_AFTER_HELP = ['Goed geoefend!', 'Zo is het!', 'Mooi, zo gaat het!']
+const pickOne = (list: string[]) => list[Math.floor(Math.random() * list.length)]
+
+const READING_STATUS: Record<string, string> = {
+  'reading-map': 'Kies een eiland!',
+  'reading-task': 'Jij kunt het!',
+  'reading-done': 'Hoera!',
+  'numbers-map': 'Kies een eiland!',
+  'numbers-task': 'Tel maar mee!',
+  'numbers-done': 'Hoera!',
+  'wardrobe': 'Wat trek ik aan?',
+  'cards-play': 'Bliep-kaarten!',
+  'cards-done': 'Goed gespeeld!',
+}
 
 interface Message { role: 'user' | 'assistant'; content: string }
 interface AskResponse { answer: string | null; topic: string | null; question?: string | null }
@@ -124,6 +177,23 @@ export default function App() {
     localStorage.setItem('bliep-theme', name)
   }, [])
 
+  const [profile, setProfile] = useState<ProfileId | null>(() => loadProfile())
+  const [showPicker, setShowPicker] = useState(() => loadProfile() === null)
+  const activeProfile: ProfileId = profile ?? 'zoe'
+  const [wardrobe, setWardrobe] = useState<WardrobeState>(() => loadWardrobe(loadProfile() ?? 'zoe'))
+  const [gift, setGift] = useState<WardrobeItem | null>(null)
+  const [readingProgress, setReadingProgress] = useState<ReadingProgress>(() => loadReadingProgress())
+  const [readingSession, setReadingSession] = useState<ReadingSession | null>(null)
+  const [readingStars, setReadingStars] = useState(0)
+  const [numberProgress, setNumberProgress] = useState<NumberProgress>(() => loadNumberProgress())
+  const [numberSession, setNumberSession] = useState<NumberSession | null>(null)
+  const [numberStars, setNumberStars] = useState(0)
+  const [wardrobeBack, setWardrobeBack] = useState<Phase>('reading-map')
+  const [cardMode, setCardMode] = useState<CardMode>(() => loadCardMode(loadProfile() ?? 'zoe'))
+  const [cardRound, setCardRound] = useState(0)
+  const [cardWinner, setCardWinner] = useState<Player>(0)
+  const [talking, setTalking] = useState(false)
+
   const [appMode, setAppMode] = useState<AppMode>('questions')
   const [tablesConfig, setTablesConfig] = useState<TablesConfig>(() => loadTablesConfig())
   const [tablesSession, setTablesSession] = useState<TablesSession | null>(null)
@@ -147,7 +217,7 @@ export default function App() {
   const [threadTurns, setThreadTurns] = useState(0)
   const [threadMessages, setThreadMessages] = useState<Message[]>([])
 
-  const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory())
+  const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory(loadProfile() ?? 'zoe'))
   const [showSheet, setShowSheet] = useState(false)
 
   const tts = useTTS()
@@ -216,13 +286,13 @@ export default function App() {
         { role: 'assistant', content: responseText },
       ]
       setThreadMessages(newMessages)
-      saveItem({ q: spokenQuestion, a: responseText, topic: topic ?? 'Algemeen', ts: Date.now() })
-      setHistory(loadHistory())
+      saveItem(activeProfile, { q: spokenQuestion, a: responseText, topic: topic ?? 'Algemeen', ts: Date.now() })
+      setHistory(loadHistory(activeProfile))
     } else {
       tts.speak(responseText, () => setPhase('result'))
       setPhase('confused')
     }
-  }, [threadMessages, tts])
+  }, [threadMessages, tts, activeProfile])
 
   const processRecordedAudio = useCallback((audioBlob: Blob) => {
     const elapsed = Math.round((Date.now() - listenStartRef.current) / 1000)
@@ -243,6 +313,7 @@ export default function App() {
     const formData = new FormData()
     formData.append('audio', audioBlob, 'question.webm')
     formData.append('history', JSON.stringify(contextMessages))
+    formData.append('profile', activeProfile)
 
     fetch('/api/ask', {
       method: 'POST',
@@ -261,7 +332,7 @@ export default function App() {
         setPhase('confused')
         tts.speak(CONFUSED_ANSWER, () => setPhase('result'))
       })
-  }, [handleAskResponse, threadMessages, tts])
+  }, [handleAskResponse, threadMessages, tts, activeProfile])
 
   const startRecording = useCallback(async () => {
     if (!recordingSupported) {
@@ -368,7 +439,7 @@ export default function App() {
     fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: label, history: [] }),
+      body: JSON.stringify({ question: label, history: [], profile: activeProfile }),
     })
       .then(r => r.json())
       .then((data: AskResponse) => {
@@ -392,15 +463,15 @@ export default function App() {
           { role: 'user', content: label },
           { role: 'assistant', content: responseText },
         ])
-        saveItem({ q: label, a: responseText, topic: topic ?? 'Algemeen', ts: Date.now() })
-        setHistory(loadHistory())
+        saveItem(activeProfile, { q: label, a: responseText, topic: topic ?? 'Algemeen', ts: Date.now() })
+        setHistory(loadHistory(activeProfile))
       })
       .catch(() => {
         setAnswer(CONFUSED_ANSWER)
         setPhase('confused')
         tts.speak(CONFUSED_ANSWER, () => setPhase('result'))
       })
-  }, [tts])
+  }, [tts, activeProfile])
 
   const goIdle = useCallback(() => {
     tts.stop()
@@ -570,9 +641,17 @@ export default function App() {
 
   const handleModeSwitch = useCallback((mode: AppMode) => {
     tts.stop()
+    stopAudio()
+    setTalking(false)
     abortRecording()
     setAppMode(mode)
-    if (mode === 'tables') {
+    if (mode === 'reading') {
+      unlockAudio()
+      setPhase('reading-map')
+    } else if (mode === 'numbers') {
+      unlockAudio()
+      setPhase('numbers-map')
+    } else if (mode === 'tables') {
       setPhase('tables-setup')
     } else if (mode === 'thinking') {
       const level = loadThinkingLevel()
@@ -595,6 +674,158 @@ export default function App() {
       setPillOpen(false)
     }
   }, [tts, abortRecording])
+
+  // ── Profiles ──────────────────────────────────────────────────────────
+  const handlePickProfile = useCallback((p: ProfileId) => {
+    saveProfile(p)
+    setProfile(p)
+    setShowPicker(false)
+    setHistory(loadHistory(p))
+    setWardrobe(loadWardrobe(p))
+    setCardMode(loadCardMode(p))
+    setThreadTopic(null)
+    setThreadTurns(0)
+    setThreadMessages([])
+    setHasInteracted(false)
+    handleModeSwitch('questions')
+    tts.speak(`Hoi ${PROFILES[p].name}!`)
+  }, [handleModeSwitch, tts])
+
+  // ── Speech for reading and cards: Bliep moves while talking ──────────
+  const talkToken = useRef(0)
+  const ttsSpeak = tts.speak
+  const ttsStop = tts.stop
+  const voice = useMemo<ReadingVoice>(() => {
+    const speakText = (text: string) => new Promise<void>(resolve => ttsSpeak(text, resolve))
+    const run = async (job: () => Promise<void>) => {
+      const id = ++talkToken.current
+      setTalking(true)
+      await job()
+      if (talkToken.current === id) setTalking(false)
+    }
+    const clip = (play: () => Promise<boolean>, fallback: string) => run(async () => {
+      ttsStop()
+      if (!(await play())) await speakText(fallback)
+    })
+    return {
+      say: text => run(() => { stopAudio(); return speakText(text) }),
+      sound: s => clip(() => playSound(s), soundFallback(s)),
+      word: w => clip(() => playWord(w), w),
+      number: n => clip(() => playNumber(n), numberFallback(n)),
+    }
+  }, [ttsSpeak, ttsStop])
+  const say = voice.say
+
+  // ── Wardrobe ──────────────────────────────────────────────────────────
+  const updateWardrobe = useCallback((w: WardrobeState) => {
+    setWardrobe(w)
+    saveWardrobe(activeProfile, w)
+  }, [activeProfile])
+
+  const handleGiftWear = useCallback(() => {
+    if (gift) {
+      const w = loadWardrobe(activeProfile)
+      updateWardrobe(toggleWear({ ...w, worn: { ...w.worn, [gift.slot]: undefined } }, gift.id))
+      void say(`Kijk eens, ${gift.name}! Sta ik niet mooi?`)
+    }
+    setGift(null)
+  }, [gift, activeProfile, updateWardrobe, say])
+
+  // ── Reading adventure ─────────────────────────────────────────────────
+  const handleReadingStart = useCallback((island: number) => {
+    unlockAudio()
+    setReadingSession(buildReadingSession(island))
+    setPhase('reading-task')
+  }, [])
+
+  const handleReadingTaskDone = useCallback(async (firstTry: boolean) => {
+    if (!readingSession) return
+    const next = finishTask(readingSession, firstTry)
+    await say(pickOne(firstTry ? PRAISE : PRAISE_AFTER_HELP))
+    setReadingSession(next)
+    if (!isSessionDone(next)) return
+
+    const stars = sessionStars(next)
+    const before = readingProgress.stars[next.island] ?? 0
+    const progress = recordIsland(readingProgress, next.island, stars)
+    setReadingProgress(progress)
+    saveReadingProgress(progress)
+    setReadingStars(stars)
+    setPhase('reading-done')
+    const isLast = next.island === ISLANDS.length - 1
+    await say(`Hoera! Je hebt het ${ISLANDS[next.island].name} gehaald, met ${stars} ${stars === 1 ? 'ster' : 'sterren'}!`
+      + (isLast ? ' Je kunt nu al echt lezen!' : ''))
+    // A present the first time an island is done with two or more stars.
+    if (stars >= 2 && before < 2) {
+      const { wardrobe: w, item } = unlockNext(loadWardrobe(activeProfile))
+      if (item) {
+        updateWardrobe(w)
+        setGift(item)
+      }
+    }
+  }, [readingSession, readingProgress, say, activeProfile, updateWardrobe])
+
+  // ── Number adventure ──────────────────────────────────────────────────
+  const handleNumbersStart = useCallback((level: number) => {
+    unlockAudio()
+    setNumberSession(buildNumberSession(level))
+    setPhase('numbers-task')
+  }, [])
+
+  const handleNumberTaskDone = useCallback(async (firstTry: boolean) => {
+    if (!numberSession) return
+    const next = finishNumberTask(numberSession, firstTry)
+    await say(pickOne(firstTry ? PRAISE : PRAISE_AFTER_HELP))
+    setNumberSession(next)
+    if (!isNumberSessionDone(next)) return
+
+    const stars = numberSessionStars(next)
+    const before = numberProgress.stars[next.level] ?? 0
+    const progress = recordNumberLevel(numberProgress, next.level, stars)
+    setNumberProgress(progress)
+    saveNumberProgress(progress)
+    setNumberStars(stars)
+    setPhase('numbers-done')
+    const isLast = next.level === NUMBER_LEVELS.length - 1
+    await say(`Hoera! Je hebt het ${NUMBER_LEVELS[next.level].name} gehaald, met ${stars} ${stars === 1 ? 'ster' : 'sterren'}!`
+      + (isLast ? ' Je kent nu alle getallen tot en met dertig!' : ''))
+    if (stars >= 2 && before < 2) {
+      const { wardrobe: w, item } = unlockNext(loadWardrobe(activeProfile))
+      if (item) {
+        updateWardrobe(w)
+        setGift(item)
+      }
+    }
+  }, [numberSession, numberProgress, say, activeProfile, updateWardrobe])
+
+  const openWardrobe = useCallback(() => {
+    tts.stop()
+    setWardrobeBack(phase === 'wardrobe' ? 'idle' : phase)
+    setPhase('wardrobe')
+  }, [phase, tts])
+
+  // ── Card game ─────────────────────────────────────────────────────────
+  const handleCardsFinish = useCallback((winner: Player) => {
+    setCardWinner(winner)
+    setPhase('cards-done')
+    void say(winner === 0 ? 'Jij hebt gewonnen! Goed gespeeld!' : 'Ik heb gewonnen! Zullen we nog een potje doen?')
+    if (winner === 0 && activeProfile === 'evi') {
+      const { wardrobe: w, item } = cardGift(loadWardrobe(activeProfile), new Date())
+      if (item) {
+        updateWardrobe(w)
+        setGift(item)
+      }
+    }
+  }, [say, activeProfile, updateWardrobe])
+
+  const handleCardsReplay = useCallback((mode?: CardMode) => {
+    if (mode) {
+      setCardMode(mode)
+      saveCardMode(activeProfile, mode)
+    }
+    setCardRound(r => r + 1)
+    setPhase('cards-play')
+  }, [activeProfile])
 
   const handleTablesToggle = useCallback((table: number) => {
     setTablesConfig(prev => {
@@ -683,6 +914,8 @@ export default function App() {
   }, [geoSession, tts, advanceGeo])
 
   const bliepState: BliepState =
+    talking ? 'speaking' :
+    phase.startsWith('reading-') || phase.startsWith('numbers-') || phase.startsWith('cards-') || phase === 'wardrobe' ? 'idle' :
     phase === 'result' ? 'idle' :
     phase === 'tables-question' ? 'idle' :
     phase === 'tables-correct' ? 'speaking' :
@@ -708,9 +941,12 @@ export default function App() {
   const isThinkingMode = appMode === 'thinking'
   const isGeoMode = appMode === 'geo'
   const isGamesMode = appMode === 'games'
-  const showQuestionAffordance = !isTablesMode && !isThinkingMode && !isGeoMode && !isGamesMode && phase !== 'idle' && phase !== 'listening' && question
-  const showSubtitle = !hasInteracted && !threadTopic && !isTablesMode && !isThinkingMode && !isGeoMode && !isGamesMode
-  const showExamples = phase === 'idle' && !threadTopic && !isTablesMode && !isThinkingMode && !isGeoMode && !isGamesMode
+  const isReadingMode = appMode === 'reading'
+  const isNumbersMode = appMode === 'numbers'
+  const isQuestionsMode = appMode === 'questions'
+  const showQuestionAffordance = isQuestionsMode && phase !== 'wardrobe' && phase !== 'idle' && phase !== 'listening' && question
+  const showSubtitle = !hasInteracted && !threadTopic && isQuestionsMode
+  const showExamples = phase === 'idle' && !threadTopic && isQuestionsMode
 
   const questionsStatusText: Record<string, string> = {
     idle:      hasInteracted || threadTopic ? 'Ik wacht op je vraag…' : 'Hoi! Wat wil je weten?',
@@ -720,7 +956,7 @@ export default function App() {
     confused:  'Oeps… dat weet ik even niet',
     result:    'Ik ben er nog!',
   }
-  const statusText = ROBOT_STATUS[phase] ?? GARDEN_STATUS[phase] ?? GEO_STATUS[phase] ?? THINKING_STATUS[phase] ?? TABLES_STATUS[phase] ?? questionsStatusText[phase]
+  const statusText = READING_STATUS[phase] ?? ROBOT_STATUS[phase] ?? GARDEN_STATUS[phase] ?? GEO_STATUS[phase] ?? THINKING_STATUS[phase] ?? TABLES_STATUS[phase] ?? questionsStatusText[phase]
 
   return (
     <div className="app" style={{
@@ -761,6 +997,12 @@ export default function App() {
             )}
           </div>
           <div className="app-actions">
+            <button onClick={() => { tts.stop(); setShowPicker(true) }} aria-label="Wie speelt er?" style={{
+              border: 'none', background: bg.soft, borderRadius: 18, height: 44, padding: '0 12px',
+              boxShadow: `0 1px 0 ${bg.line}, 0 2px 6px rgba(20,30,60,0.05)`, cursor: 'pointer',
+              fontFamily: '"Patrick Hand", cursive', fontSize: 20, color: c.deepBlue,
+              display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap',
+            }}>{PROFILES[activeProfile].emoji} {PROFILES[activeProfile].name}</button>
             <div className="app-swatches">
               {THEME_SWATCHES.map(({ name, color, label }) => (
                 <button
@@ -795,9 +1037,9 @@ export default function App() {
 
         {/* Mode tabs */}
         <div className="app-tabs">
-          {(['questions', 'tables', 'thinking', 'geo', 'games'] as AppMode[]).map(mode => {
+          {PROFILE_TABS[activeProfile].map(mode => {
             const active = appMode === mode
-            const LABELS: Record<AppMode, string> = { questions: '🎤 Vragen', tables: '✖ Tafels', thinking: '🧠 Denken', geo: '🗺 Kaart', games: '🎮 Spellen' }
+            const LABELS: Record<AppMode, string> = { questions: '🎤 Vragen', tables: '✖ Tafels', thinking: '🧠 Denken', geo: '🗺 Kaart', reading: '📖 Lezen', numbers: '🔢 Cijfers', games: '🎮 Spellen' }
             const label = LABELS[mode]
             return (
               <button key={mode} onClick={() => handleModeSwitch(mode)} style={{
@@ -817,7 +1059,7 @@ export default function App() {
 
         {/* Topic chip */}
         <div className="app-topic">
-          {threadTopic && !isTablesMode && !isThinkingMode && !isGeoMode && !isGamesMode && (
+          {threadTopic && isQuestionsMode && (
             <TopicChip topic={threadTopic} turns={threadTurns} c={c} bg={bg} onClear={clearThread} />
           )}
         </div>
@@ -829,7 +1071,7 @@ export default function App() {
           <div className="app-bliep">
             {/* Bliep character */}
             <div style={{ position: 'relative' }}>
-              <BliepCharacter state={bliepState} palette={paletteName} size={222} />
+              <BliepCharacter state={bliepState} palette={paletteName} size={222} outfit={wardrobe.worn} />
               <div style={{
                 position: 'absolute', left: '50%', bottom: -8,
                 width: 160, height: 14, marginLeft: -80, borderRadius: '50%',
@@ -859,8 +1101,18 @@ export default function App() {
             )}
           </div>
 
+          {/* Wardrobe shortcut, once something has been won */}
+          {activeProfile === 'evi' && wardrobe.owned.length > 0 && (phase === 'idle' || phase === 'result' || phase === 'games-menu') && (
+            <div className="app-bliep" style={{ marginTop: 6 }}>
+              <button onClick={openWardrobe} style={{
+                border: `2px solid ${c.blue}44`, background: '#fff', borderRadius: 999, padding: '6px 14px', cursor: 'pointer',
+                fontFamily: '"Patrick Hand", cursive', fontSize: 18, color: c.deepBlue,
+              }}>👗 Bliep aankleden</button>
+            </div>
+          )}
+
           {/* Mic button area (vragen mode only) */}
-          {!isTablesMode && !isThinkingMode && !isGeoMode && !isGamesMode && (
+          {isQuestionsMode && phase !== 'wardrobe' && (
           <div className="app-mic">
             <MicButton phase={phase as BliepState | 'result'} c={c} onClick={handleMicClick} remaining={remaining} />
 
@@ -898,7 +1150,7 @@ export default function App() {
           </div>
 
           {/* Answer / examples (vragen mode only) */}
-          {!isTablesMode && !isThinkingMode && !isGamesMode && (
+          {isQuestionsMode && (
             <div className="app-answer">
               {(phase === 'speaking' || phase === 'result' || phase === 'confused') && answer && (
                 <AnswerBubble
@@ -910,7 +1162,7 @@ export default function App() {
                 />
               )}
               {showExamples && (
-                <ExamplePrompts c={c} bg={bg} onPick={handleExamplePick} />
+                <ExamplePrompts c={c} bg={bg} onPick={handleExamplePick} profile={activeProfile} />
               )}
             </div>
           )}
@@ -989,17 +1241,140 @@ export default function App() {
             </div>
           )}
 
+          {/* Reading mode */}
+          {isReadingMode && phase !== 'wardrobe' && (
+            <div className="app-panel">
+              <ReadingStyles />
+              {phase === 'reading-map' && (
+                <ReadingMap
+                  progress={readingProgress}
+                  onStart={handleReadingStart}
+                  onSoundTap={s => void voice.sound(s)}
+                  onWardrobe={openWardrobe}
+                  wardrobeCount={wardrobe.owned.length}
+                  c={c} bg={bg}
+                />
+              )}
+              {phase === 'reading-task' && readingSession && (() => {
+                const task = currentTask(readingSession)
+                if (!task) return null
+                const common = { voice, onDone: handleReadingTaskDone, c, bg }
+                const key = `${readingSession.island}-${readingSession.index}`
+                return (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
+                    <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <button onClick={() => { tts.stop(); stopAudio(); setTalking(false); setPhase('reading-map') }} aria-label="Terug naar de kaart" style={{
+                        border: 'none', background: bg.soft, borderRadius: 99, width: 40, height: 40, cursor: 'pointer',
+                        fontSize: 18, color: c.deepBlue, flexShrink: 0,
+                      }}>✕</button>
+                      <TaskDots index={readingSession.index} total={readingSession.tasks.length} c={c} bg={bg} />
+                    </div>
+                    {task.kind === 'sound' && <ReadingSound key={key} task={task} {...common} />}
+                    {task.kind === 'blend' && <ReadingBlend key={key} task={task} {...common} />}
+                    {task.kind === 'build' && <ReadingBuild key={key} task={task} {...common} />}
+                    {task.kind === 'trace' && <ReadingTrace key={key} task={task} {...common} />}
+                  </div>
+                )
+              })()}
+              {phase === 'reading-done' && readingSession && (
+                <ReadingScore
+                  emoji={ISLANDS[readingSession.island].emoji}
+                  items={ISLANDS[readingSession.island].sounds}
+                  stars={readingStars}
+                  onMap={() => setPhase('reading-map')}
+                  onAgain={() => handleReadingStart(readingSession.island)}
+                  c={c} bg={bg}
+                />
+              )}
+            </div>
+          )}
+
+          {/* Number mode */}
+          {isNumbersMode && phase !== 'wardrobe' && (
+            <div className="app-panel">
+              <ReadingStyles />
+              {phase === 'numbers-map' && (
+                <NumbersMap
+                  progress={numberProgress}
+                  onStart={handleNumbersStart}
+                  onNumberTap={n => void voice.number(n)}
+                  onWardrobe={openWardrobe}
+                  wardrobeCount={wardrobe.owned.length}
+                  c={c} bg={bg}
+                />
+              )}
+              {phase === 'numbers-task' && numberSession && (() => {
+                const task = currentNumberTask(numberSession)
+                if (!task) return null
+                const key = `n${numberSession.level}-${numberSession.index}`
+                return (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
+                    <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <button onClick={() => { tts.stop(); stopAudio(); setTalking(false); setPhase('numbers-map') }} aria-label="Terug naar de kaart" style={{
+                        border: 'none', background: bg.soft, borderRadius: 99, width: 40, height: 40, cursor: 'pointer',
+                        fontSize: 18, color: c.deepBlue, flexShrink: 0,
+                      }}>✕</button>
+                      <TaskDots index={numberSession.index} total={numberSession.tasks.length} c={c} bg={bg} />
+                    </div>
+                    {task.kind === 'trace' ? (
+                      <ReadingTrace key={key} task={{ kind: 'trace', letter: task.digit }} voice={voice}
+                        onDone={handleNumberTaskDone} c={c} bg={bg}
+                        intro="Schrijf het cijfer" playTarget={() => voice.number(Number(task.digit))} />
+                    ) : (
+                      <NumberTaskView key={key} task={task} voice={voice} onDone={handleNumberTaskDone} c={c} bg={bg} />
+                    )}
+                  </div>
+                )
+              })()}
+              {phase === 'numbers-done' && numberSession && (
+                <ReadingScore
+                  emoji={NUMBER_LEVELS[numberSession.level].emoji}
+                  items={NUMBER_LEVELS[numberSession.level].numbers.map(String)}
+                  stars={numberStars}
+                  onMap={() => setPhase('numbers-map')}
+                  onAgain={() => handleNumbersStart(numberSession.level)}
+                  c={c} bg={bg}
+                />
+              )}
+            </div>
+          )}
+
+          {/* Wardrobe, opened from the maps or next to Bliep */}
+          {phase === 'wardrobe' && (
+            <div className="app-panel">
+              <Wardrobe
+                wardrobe={wardrobe}
+                onToggle={id => updateWardrobe(toggleWear(wardrobe, id))}
+                onBack={() => setPhase(wardrobeBack)}
+                c={c} bg={bg}
+              />
+            </div>
+          )}
+
           {/* Games mode */}
-          {isGamesMode && (
+          {isGamesMode && phase !== 'wardrobe' && (
             <div className="app-panel">
               {phase === 'games-menu' && (
                 <GamesMenu
                   onSelectGame={(game) => {
+                    if (game === 'cards') handleCardsReplay()
                     if (game === 'garden') setPhase('garden-select')
                     if (game === 'robot')  setPhase('robot-select')
                   }}
                   onShowGallery={() => setShowRobotGallery(true)}
                   hasRobotHistory={robotHistory.length > 0}
+                  c={c} bg={bg}
+                />
+              )}
+              {phase === 'cards-play' && (
+                <CardGame key={cardRound} mode={cardMode} say={say} onFinish={handleCardsFinish} c={c} bg={bg} />
+              )}
+              {phase === 'cards-done' && (
+                <CardScore
+                  winner={cardWinner}
+                  mode={cardMode}
+                  onReplay={() => handleCardsReplay()}
+                  onModeChange={m => handleCardsReplay(m)}
                   c={c} bg={bg}
                 />
               )}
@@ -1059,6 +1434,20 @@ export default function App() {
 
       {isGamesMode && showRobotGallery && (
         <RobotGallery history={robotHistory} onClose={() => setShowRobotGallery(false)} c={c} bg={bg} />
+      )}
+
+      {gift && (
+        <GiftReveal
+          item={gift}
+          onOpen={() => void say(`Wauw, ${gift.name}! Doe je het mij aan?`)}
+          onWear={handleGiftWear}
+          onClose={() => setGift(null)}
+          c={c}
+        />
+      )}
+
+      {showPicker && (
+        <ProfilePicker onPick={handlePickProfile} c={c} bg={bg} />
       )}
 
       {showSheet && (

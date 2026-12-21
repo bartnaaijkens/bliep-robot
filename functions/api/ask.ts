@@ -10,6 +10,7 @@ interface Message {
 interface RequestBody {
   question: string
   history: Message[]
+  profile?: string
 }
 
 interface AskResponse {
@@ -18,8 +19,30 @@ interface AskResponse {
   question: string | null
 }
 
+type Profile = 'zoe' | 'evi'
+
+const ageOn = (birth: Date, now: Date) => {
+  const hadBirthday = now.getMonth() > birth.getMonth()
+    || (now.getMonth() === birth.getMonth() && now.getDate() >= birth.getDate())
+  return now.getFullYear() - birth.getFullYear() - (hadBirthday ? 0 : 1)
+}
+
+const zoeAge = () => ageOn(new Date(2018, 11, 15), new Date())
+
+const systemPrompt = (profile: Profile) => {
+  const base = SYSTEM_PROMPT.replace('{ZOE_AGE}', String(zoeAge()))
+  if (profile !== 'evi') return base
+  return base
+    .replace(/Als iemand vraagt om tafeltjes[^\n]*\n/, 'Als Evi wil oefenen met lezen of letters, vertel dan dat ze op de \'Lezen\'-knop bovenin kan tikken.\n')
+    + `
+
+Je praat nu met Evi, het zusje van Zoë. Evi is 5 jaar en zit in groep 2.
+Antwoord in 2-3 korte, simpele zinnen met woorden die een kleuter begrijpt. Gebruik geen moeilijke woorden of getallen boven de 20.
+Vergelijk dingen met wat Evi kent: spelen, dieren, eten, thuis. Wees extra lief en vrolijk.`
+}
+
 const SYSTEM_PROMPT = `Je bent Bliep, een vrolijke en nieuwsgierige robot.
-Je bent uitgevonden door Zoë, een meisje van 7 jaar (geboren op 15 december 2018). Zoë is jouw baasje en beste vriendin.
+Je bent uitgevonden door Zoë, een meisje van {ZOE_AGE} jaar (geboren op 15 december 2018). Zoë is jouw baasje en beste vriendin.
 Bart, de vader van Zoë, heeft jou daarna gebouwd en geprogrammeerd op zijn computer. Jij bent geboren op 11 mei 2026 — jouw officiële verjaardag!
 Zoë heeft een zusje dat Evi heet, en haar ouders heten Jazz en Bart.
 Als Zoë of iemand anders over de familie praat, weet jij wie ze bedoelen.
@@ -44,6 +67,8 @@ Als je het antwoord niet precies weet, deel dan wat je er wél van weet en doe e
 Geef je antwoord als JSON met exact deze twee velden: {"answer": "...", "topic": "1-2 woorden in het Nederlands"}
 Als je het antwoord echt niet kunt geven: {"answer": "Dat weet ik even niet — vraag het nog eens met andere woorden?", "topic": null}`
 
+const toProfile = (v: unknown): Profile => v === 'evi' ? 'evi' : 'zoe'
+
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024 // 10 MB
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
@@ -62,7 +87,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       .slice(-10)
       .map(m => ({ role: m.role, content: String(m.content).slice(0, 1000) }))
 
-  const askWithContext = async (question: string, safeHistory: Array<{ role: 'user' | 'assistant', content: string }>): Promise<AskResponse> => {
+  const askWithContext = async (question: string, safeHistory: Array<{ role: 'user' | 'assistant', content: string }>, profile: Profile): Promise<AskResponse> => {
     const openaiRes = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -73,7 +98,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         model: 'gpt-6-luna',
         reasoning_effort: 'none',
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'system', content: systemPrompt(profile) },
           ...safeHistory,
           { role: 'user', content: question },
         ],
@@ -108,6 +133,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       const formData = await context.request.formData()
       const audio = formData.get('audio') as unknown as File | null
       const historyRaw = formData.get('history')
+      const profile = toProfile(formData.get('profile'))
 
       if (!audio || audio.size === 0 || audio.size > MAX_AUDIO_BYTES) {
         return Response.json({ error: 'Invalid audio' }, { status: 400 })
@@ -152,7 +178,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       }
 
       const safeHistory = sanitizeHistory(parsedHistory)
-      const response = await askWithContext(question, safeHistory)
+      const response = await askWithContext(question, safeHistory, profile)
       return Response.json(response)
     }
 
@@ -170,7 +196,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     }
 
     const safeHistory = sanitizeHistory(history)
-    const response = await askWithContext(question, safeHistory)
+    const response = await askWithContext(question, safeHistory, toProfile(body.profile))
     return Response.json(response)
   } catch (err) {
     console.error('ask function error:', err)
